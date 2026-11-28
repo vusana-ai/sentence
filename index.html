@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#8b5cf6">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>매일 영문장 - 하루 한 문장, 유치원부터 대학까지</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+KR:wght@500;700;900&display=swap');
+  body { font-family: 'Noto Sans KR', sans-serif; background: linear-gradient(180deg,#ede9fe 0%,#fef9c3 100%); min-height:100vh; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
+  input, textarea { user-select:text; -webkit-user-select:text; -webkit-touch-callout:default; font-size:16px; }
+  .eng { font-family: 'Fredoka', sans-serif; }
+  .bounce { transition: transform .14s cubic-bezier(.34,1.56,.64,1); }
+  .bounce:active { transform: scale(.92); }
+  @keyframes pop { 0%{transform:scale(.8);opacity:0} 100%{transform:scale(1);opacity:1} }
+  .pop { animation: pop .3s cubic-bezier(.34,1.56,.64,1) both; }
+  @keyframes wob { 0%,100%{transform:rotate(-4deg)} 50%{transform:rotate(4deg)} }
+  .wob { animation: wob 2.4s ease-in-out infinite; display:inline-block; }
+  @keyframes bye { to { transform: scale(.6) translateY(-20px); opacity:0; } }
+  .bye { animation: bye .35s ease-in forwards; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-8px)} 40%,80%{transform:translateX(8px)} }
+  .shake { animation: shake .4s ease-in-out; }
+  .noscroll::-webkit-scrollbar{display:none} .noscroll{scrollbar-width:none}
+  .wd { cursor:pointer; border-radius:.5rem; padding:0 .12em; transition: background .15s; }
+  .wd:active, .wd.on { background:#ddd6fe; }
+</style>
+</head>
+<body class="flex flex-col items-center p-3 gap-3 text-slate-800">
+
+<header class="w-full max-w-lg bg-white rounded-3xl shadow-md p-3 flex items-center justify-between gap-2 border-2 border-violet-100">
+  <div class="flex items-center gap-2">
+    <span class="text-xl sm:text-2xl wob">💬</span>
+    <div>
+      <h1 class="font-black text-sm sm:text-base text-violet-600 leading-tight whitespace-nowrap">매일 영문장</h1>
+      <p class="hidden sm:block text-[10px] font-bold text-slate-400">하루 한 문장, 유치원부터 대학까지</p>
+    </div>
+  </div>
+  <div class="flex items-center gap-1.5">
+    <button id="btnUser" class="px-2.5 py-1.5 rounded-2xl bg-violet-100 border border-violet-300 text-violet-700 text-xs font-black bounce max-w-[92px] truncate">🔑 로그인</button>
+    <button id="btnToday" class="px-2.5 py-1.5 rounded-2xl bg-amber-100 border border-amber-300 text-amber-700 text-xs font-black bounce whitespace-nowrap">⭐ 오늘</button>
+  </div>
+</header>
+
+<div class="w-full max-w-lg grid grid-cols-3 gap-2">
+  <button id="btnPat" class="py-2.5 rounded-2xl bg-indigo-500 border-b-4 border-indigo-700 text-white text-sm font-black bounce shadow whitespace-nowrap">📚 패턴 목록</button>
+  <button id="btnQuiz" class="py-2.5 rounded-2xl bg-rose-500 border-b-4 border-rose-700 text-white text-sm font-black bounce shadow whitespace-nowrap">📝 시험치기</button>
+  <button id="btnVoice" class="py-2.5 rounded-2xl bg-emerald-500 border-b-4 border-emerald-700 text-white text-sm font-black bounce shadow whitespace-nowrap">🔊 목소리</button>
+</div>
+
+<!-- 목소리 선택 창 -->
+<div id="voiceModal" class="hidden fixed inset-0 z-[70] bg-slate-900/40 flex items-center justify-center p-4">
+  <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-5 border-4 border-emerald-100">
+    <div class="flex items-center justify-between mb-1">
+      <h2 class="text-lg font-black text-emerald-600">🔊 목소리 선택</h2>
+      <button id="voiceClose" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 font-black bounce">✕</button>
+    </div>
+    <p class="text-[11px] font-bold text-slate-400 mb-3">▶ 를 눌러 미리 들어 보고 골라 주세요</p>
+    <div id="voiceList" class="flex flex-col gap-2"></div>
+    <button id="voiceOk" class="mt-4 w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-black bounce shadow">확인</button>
+  </div>
+</div>
+
+<!-- 로그인 창 -->
+<div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+  <div class="w-full max-w-xs bg-white rounded-3xl shadow-xl p-5 border-4 border-violet-100">
+    <div class="text-center text-4xl mb-1 wob">🐣</div>
+    <h2 id="lmTitle" class="text-center font-black text-lg text-violet-600 mb-1">로그인</h2>
+    <p class="text-center text-[10px] font-bold text-slate-400 mb-3">매일 영단어와 같은 아이디로 쓸 수 있어요</p>
+    <label class="block text-xs font-black text-slate-500 mb-1">별명</label>
+    <input id="lmNick" type="text" lang="ko" inputmode="text" maxlength="12" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" class="w-full mb-3 px-3 py-2.5 rounded-2xl border-2 border-violet-100 focus:border-violet-400 outline-none font-bold" placeholder="한글·영어·숫자 2~12자">
+    <label class="block text-xs font-black text-slate-500 mb-1">비밀번호</label>
+    <input id="lmPw" type="password" maxlength="32" autocomplete="current-password" class="w-full mb-2 px-3 py-2.5 rounded-2xl border-2 border-violet-100 focus:border-violet-400 outline-none font-bold" placeholder="영어·숫자 4자 이상">
+    <p id="lmMsg" class="min-h-[18px] text-xs font-bold text-rose-500 mb-2"></p>
+    <button id="lmGo" class="w-full py-2.5 rounded-2xl bg-violet-500 text-white font-black bounce">로그인</button>
+    <button id="lmSwitch" class="w-full mt-2 py-2 rounded-2xl bg-amber-50 text-amber-700 text-sm font-black">처음이에요! 가입하기</button>
+    <button id="lmClose" class="w-full mt-1 py-1.5 text-xs font-bold text-slate-400">나중에 할게요</button>
+  </div>
+</div>
+
+<!-- 패턴 목록 -->
+<div id="patModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-end sm:items-center justify-center p-3">
+  <div class="w-full max-w-lg max-h-[85vh] bg-white rounded-3xl shadow-2xl border-4 border-indigo-100 flex flex-col">
+    <div class="flex items-center justify-between p-4 pb-2">
+      <div><h2 class="text-lg font-black text-indigo-600">📚 패턴 목록</h2><p id="patSub" class="text-[11px] font-bold text-slate-400"></p></div>
+      <button id="patClose" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 font-black bounce">✕</button>
+    </div>
+    <div id="patList" class="overflow-y-auto px-4 pb-4 flex flex-col gap-1.5"></div>
+  </div>
+</div>
+
+<nav id="stageTabs" class="w-full max-w-lg grid grid-cols-5 gap-1.5"></nav>
+<div id="levelTabs" class="w-full max-w-lg flex gap-1.5 overflow-x-auto noscroll px-0.5 py-0.5"></div>
+
+<div class="w-full max-w-lg bg-white/80 rounded-2xl px-4 py-2.5 flex items-center gap-3 border border-white">
+  <span class="text-xs font-black text-slate-500 whitespace-nowrap" id="progLabel">외운 문장</span>
+  <div class="flex-1 h-3 bg-slate-100 rounded-full overflow-hidden"><div id="progBar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full" style="width:0%"></div></div>
+  <span class="text-xs font-black text-emerald-600 whitespace-nowrap" id="progNum">0 / 0</span>
+</div>
+
+<!-- 오늘의 문장 -->
+<main class="w-full max-w-lg bg-white rounded-[2rem] shadow-xl p-5 border-4 border-amber-200 flex flex-col gap-4">
+  <div class="flex items-center justify-between">
+    <div>
+      <div id="dateLabel" class="font-black text-lg text-slate-800">1월 1일</div>
+      <div id="dayLabel" class="text-[11px] font-bold text-slate-400"></div>
+    </div>
+    <span id="badge" class="text-[11px] font-black text-white bg-rose-400 px-3 py-1 rounded-full">오늘의 문장</span>
+  </div>
+  <div id="cards" class="flex flex-col gap-3"></div>
+</main>
+
+<!-- 이번 주 문장 -->
+<section id="weekBox" class="w-full max-w-lg bg-white rounded-[2rem] shadow-lg p-4 border-2 border-violet-100 flex flex-col gap-2"></section>
+
+<!-- 못 외운 문장 -->
+<section id="reviewBox" class="w-full max-w-lg bg-white rounded-[2rem] shadow-lg p-4 border-2 border-rose-100 flex flex-col gap-2">
+  <div class="flex items-center justify-between">
+    <h2 class="font-black text-sm text-rose-500">📌 아직 못 외운 문장</h2>
+    <span id="reviewCount" class="text-[11px] font-black text-white bg-rose-400 px-2.5 py-0.5 rounded-full">0개</span>
+  </div>
+  <p class="text-[10px] font-bold text-slate-400 -mt-1">지난 날짜 문장 중 "외웠어요"를 안 누른 문장이 계속 나와요 (최근 날짜부터)</p>
+  <div id="reviewList" class="flex flex-col gap-1.5"></div>
+  <button id="btnMore" class="hidden py-2 rounded-xl bg-rose-50 text-rose-500 text-xs font-black bounce">더 보기 ▼</button>
+</section>
+
+<!-- 월/날짜 -->
+<section class="w-full max-w-lg bg-white rounded-[2rem] shadow-lg p-4 border-2 border-indigo-100 flex flex-col gap-3 mb-6">
+  <div id="monthTabs" class="grid grid-cols-6 gap-1.5"></div>
+  <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-slate-400">
+    <div class="text-rose-400">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-sky-400">토</div>
+  </div>
+  <div id="dayGrid" class="grid grid-cols-7 gap-1"></div>
+  <p class="text-[10px] font-bold text-slate-400 text-center">✅ 그날 문장을 외운 날 · ⭐ 오늘</p>
+</section>
+
+<div id="dlg" class="hidden fixed inset-0 z-[60] bg-slate-900/40 flex items-center justify-center p-4">
+  <div id="dlgBox" class="w-full max-w-xs bg-white rounded-[2rem] shadow-2xl p-6 border-4 border-violet-100 flex flex-col items-center gap-2 pop">
+    <div id="dlgEmoji" class="text-6xl wob">👋</div>
+    <div id="dlgTitle" class="text-lg font-black text-slate-800 text-center"></div>
+    <div id="dlgMsg" class="text-xs font-bold text-slate-500 text-center leading-relaxed whitespace-pre-line"></div>
+    <div class="flex gap-2 w-full mt-3">
+      <button id="dlgNo" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-500 font-black bounce">취소</button>
+      <button id="dlgYes" class="flex-1 py-3 rounded-2xl bg-rose-500 text-white font-black shadow bounce">확인</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-8 z-[70] px-5 py-3 rounded-2xl bg-slate-800/90 text-white text-sm font-black shadow-xl"></div>
+
+<!-- ===== 시험치기 ===== -->
+<div id="quiz" class="hidden fixed inset-0 z-40 overflow-y-auto" style="background:linear-gradient(180deg,#fce7f3 0%,#ede9fe 100%)">
+ <div class="min-h-full flex flex-col items-center p-3 gap-3">
+  <div class="w-full max-w-lg bg-white rounded-3xl shadow-md p-3 flex items-center justify-between border-2 border-rose-100">
+    <div class="flex items-center gap-2"><span class="text-2xl wob">📝</span><h1 class="font-black text-base text-rose-500">시험치기</h1></div>
+    <div class="flex items-center gap-1.5">
+      <button id="qVoice" class="px-3 py-1.5 rounded-2xl bg-emerald-100 text-emerald-700 text-xs font-black bounce whitespace-nowrap">🔊 목소리</button>
+      <button id="qClose" class="px-3 py-1.5 rounded-2xl bg-slate-100 text-slate-500 text-xs font-black bounce">✖ 닫기</button>
+    </div>
+  </div>
+
+  <section id="qSetup" class="w-full max-w-lg flex flex-col gap-3 mb-6">
+    <div class="bg-white rounded-[2rem] shadow-lg p-4 border-2 border-rose-100 flex flex-col gap-3">
+      <div class="text-xs font-black text-slate-500">① 어디까지 볼까요? <span class="text-[10px] text-slate-400">(두 단계를 차례로 누르면 구간 선택)</span></div>
+      <div id="qStages" class="grid grid-cols-6 gap-1.5"></div>
+      <div id="qLevels" class="flex flex-wrap gap-1.5"></div>
+      <div class="text-xs font-black text-slate-500 mt-1">② 몇 월 문장?</div>
+      <div id="qMonthAll"></div>
+      <div id="qMonths" class="grid grid-cols-6 gap-1.5"></div>
+      <div id="qInfo" class="text-center text-xs font-black text-slate-500 bg-slate-50 rounded-2xl py-2"></div>
+      <div class="text-xs font-black text-slate-500 mt-1">③ 몇 문제? <span class="text-[10px] text-slate-400">(비워두면 전부, 순서는 랜덤)</span></div>
+      <div class="flex items-center gap-1.5">
+        <input id="qNum" type="number" inputmode="numeric" min="1" class="w-24 px-3 py-2 rounded-2xl border-2 border-rose-100 focus:border-rose-400 outline-none font-black text-center" placeholder="전부">
+        <div id="qNumChips" class="flex gap-1.5 flex-1"></div>
+      </div>
+      <button id="qStart" class="mt-1 w-full py-3.5 rounded-2xl bg-rose-500 text-white font-black text-lg shadow bounce">▶ 시험 시작</button>
+      <button id="qWrongBtn" class="w-full py-2.5 rounded-2xl bg-amber-100 text-amber-700 font-black text-sm bounce">❌ 틀린 것만 다시 풀기</button>
+    </div>
+    <div class="bg-white/80 rounded-[2rem] p-4 border border-white flex flex-col gap-1.5 text-[11px] font-bold text-slate-500">
+      <div class="text-xs font-black text-slate-500">🧩 문제는 이렇게 나와요</div>
+      <div>🧸 유치원: 듣고 알맞은 뜻 고르기 (3개 중 1개)</div>
+      <div>🎒 초등: 뜻 고르기 + 단어 순서 맞추기</div>
+      <div>📘 중등 · 📝 고등: 빈칸 채우기 + 단어 순서 맞추기</div>
+      <div>🎓 대학: 빈칸 채우기 + 순서 맞추기 + 뜻 고르기</div>
+    </div>
+    <div class="bg-white/80 rounded-[2rem] p-4 border border-white flex flex-col gap-1.5">
+      <div class="text-xs font-black text-slate-500">📊 최근 시험 기록</div>
+      <div id="qLogs" class="flex flex-col gap-1"></div>
+    </div>
+  </section>
+
+  <section id="qPlay" class="hidden w-full max-w-lg flex flex-col gap-3 mb-6">
+    <div class="flex items-center gap-2 px-1">
+      <span id="qProg" class="text-xs font-black text-slate-500 whitespace-nowrap">1 / 10</span>
+      <div class="flex-1 h-3 bg-white rounded-full overflow-hidden"><div id="qBar" class="h-full bg-gradient-to-r from-rose-400 to-pink-500 rounded-full transition-all" style="width:0%"></div></div>
+      <span id="qScore" class="text-xs font-black text-emerald-600 whitespace-nowrap">⭕ 0</span>
+      <button id="qQuit" class="text-[11px] font-black text-slate-400 underline">그만</button>
+    </div>
+    <div id="qCard" class="bg-white rounded-[2rem] shadow-xl p-5 border-4 border-rose-200 flex flex-col items-center gap-3">
+      <div class="self-stretch flex items-center justify-between"><span id="qWhere" class="text-[10px] font-black text-slate-300"></span><span id="qType" class="text-[10px] font-black text-white px-2 py-0.5 rounded-full"></span></div>
+      <div id="qPic" class="min-h-[4rem] flex items-center"></div>
+      <div id="qAsk" class="text-xl font-black text-slate-800 text-center leading-snug"></div>
+      <div id="qSub" class="text-sm font-bold text-slate-400 text-center"></div>
+      <div id="qSlots" class="w-full"></div>
+      <div id="qMsg" class="min-h-[1.5rem] text-sm font-black text-center"></div>
+      <div class="flex gap-2 w-full">
+        <button id="qSay" class="flex-1 py-2.5 rounded-2xl bg-sky-100 text-sky-600 font-black text-sm bounce">🔊 듣기</button>
+        <button id="qHint" class="flex-1 py-2.5 rounded-2xl bg-amber-100 text-amber-700 font-black text-sm bounce">💡 힌트</button>
+      </div>
+    </div>
+    <div id="qOpts" class="flex flex-col gap-2"></div>
+  </section>
+
+  <section id="qEnd" class="hidden w-full max-w-lg flex flex-col gap-3 mb-6"></section>
+ </div>
+</div>
+
+<script>
+// 단계 구성 (매일 영단어와 같은 단계 id: k e m h u)
+const STAGES = [
+  { id:'k', name:'유치원', emoji:'🧸', levels:['4~5살','6~7살'], color:'bg-pink-400', qt:['listen'] },
+  { id:'e', name:'초등',   emoji:'🎒', levels:['1~2학년','3~4학년','5~6학년'], color:'bg-amber-400', qt:['mean','order'] },
+  { id:'m', name:'중등',   emoji:'📘', levels:['1학년','2학년','3학년'], color:'bg-emerald-500', qt:['blank','order'] },
+  { id:'h', name:'고등',   emoji:'📝', levels:['1학년','2학년','3학년'], color:'bg-sky-500', qt:['blank','order'] },
+  { id:'u', name:'대학',   emoji:'🎓', levels:['실전 영어'], color:'bg-indigo-500', qt:['blank','order','mean'] },
+];
+const QT = { listen:['듣고 고르기','bg-pink-400'], mean:['뜻 고르기','bg-amber-400'], order:['순서 맞추기','bg-violet-500'], blank:['빈칸 채우기','bg-sky-500'] };
+const MD = [31,28,31,30,31,30,31,31,30,31,30,31];
+const now = new Date();
+const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v);}catch(e){return d;} }, set(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} } };
+const API = 'https://engkor.duckdns.org';
+let auth = store.get('auth', null);                       // 매일 영단어와 같은 로그인
+const memoKey = () => 'smemo_' + (auth ? auth.nick.toLowerCase() : '');
+const loadMemo = () => new Set(auth ? store.get(memoKey(), []) : []);
+let memo = loadMemo();
+let st = Math.min(store.get('sstage', 0), STAGES.length-1), lv = store.get('slevel', 0);
+if (lv >= STAGES[st].levels.length) lv = 0;
+let mon = now.getMonth()+1, day = now.getDate();
+let reviewShown = 10;
+const loading = {};
+
+function dayIndex(m,d){ let i=0; for(let k=0;k<m-1;k++) i+=MD[k]; return i + Math.min(d,MD[m-1]) - 1; }
+function idxToMD(i){ let m=0; while(i>=MD[m]){ i-=MD[m]; m++; } return [m+1, i+1]; }
+const mdOf = i => { const [m,d] = idxToMD(i); return `${m}/${d}`; };
+const data = si => (window.SENT||{})[STAGES[si].id];
+const sentOf = (si,l,d) => { const D = data(si); return D ? D.s[l*365+d] : null; };
+const weekOf = (si,l,d) => { const D = data(si); return D && D.w[l] ? D.w[l][Math.floor(d/7)] : null; };
+const sid = (si,l,d) => `s:${STAGES[si].id}${l+1}_${d}`;          // 서버 저장 키 (영단어 키와 안 겹침)
+const vkey = (si,l,d) => `s_${STAGES[si].id}${l+1}_${String(d).padStart(3,'0')}`;   // 문장 mp3 파일 이름
+function loadStage(si){
+  return new Promise(r => {
+    const id = STAGES[si].id;
+    if (data(si)) return r();
+    if (loading[id]) { loading[id].push(r); return; }
+    loading[id] = [r];
+    const sc = document.createElement('script'); sc.src = `data/sent_${id}.js`;
+    sc.onload = sc.onerror = () => { const l = loading[id]; loading[id] = null; l.forEach(f=>f()); };
+    document.head.appendChild(sc);
+  });
+}
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+// ---------- 음성 ----------
+let voices = [], speechWarned = false;
+const SS = ('speechSynthesis' in window) ? window.speechSynthesis : null;
+const INAPP = !window.AndroidTTS && /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(navigator.userAgent);
+function loadVoices(){ if (SS) voices = SS.getVoices() || []; }
+if (SS) { loadVoices(); SS.onvoiceschanged = loadVoices; }
+function pickVoice(){
+  if (!voices.length) loadVoices();
+  const en = voices.filter(v => /^en[-_]?/i.test(v.lang)), us = en.filter(v => /en[-_]US/i.test(v.lang));
+  return us.find(v => v.localService) || us[0] || en.find(v => v.localService) || en[0] || null;
+}
+function speechHelp(){
+  if (speechWarned) return; speechWarned = true;
+  toast(INAPP ? '🔇 카톡·앱 안에서는 소리가 안 나와요. 크롬이나 사파리로 열어 주세요' : '🔇 소리가 안 나오면 무음 모드와 볼륨을 확인해 주세요');
+}
+function speak(text, rate=0.85){
+  if (window.AndroidTTS) { try { AndroidTTS.speak(String(text), rate); return; } catch(e){} }
+  if (!SS) { speechHelp(); return; }
+  const go = () => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US'; u.rate = rate; u.pitch = 1; u.volume = 1;
+    const v = pickVoice(); if (v) u.voice = v;
+    u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') speechHelp(); };
+    window._u = u; SS.speak(u); if (SS.paused) SS.resume();
+  };
+  if (SS.speaking || SS.pending) { SS.cancel(); setTimeout(go, 150); } else go();
+  if (INAPP) speechHelp();
+}
+const VOICE_HOST = 'https://engkor.duckdns.org/';
+// 문장은 구글 목소리(voice_g) 파일 → 없으면 폰 목소리. 단어를 누르면 매일 영단어 목소리로 읽어 줘요
+const VOICES = [
+  { id:'g',   dir:'voice_g', icon:'🎙️', name:'구글 목소리', desc:'구글 AI 원어민 목소리 (문장이 없으면 폰 목소리)' },
+  { id:'tts', dir:'',        icon:'📱', name:'폰 기본 목소리', desc:'휴대폰에 들어 있는 음성 (인터넷 없이도 가능)' }
+];
+const WORD_DIR = { f:'voice', m:'voice_m', g:'voice_g' };
+let voicePick = (() => { try { return localStorage.getItem('voicePick') || 'g'; } catch(e) { return 'g'; } })();   // 영단어 앱과 같은 설정
+const sentPick = () => voicePick === 'tts' ? 'tts' : 'g';
+const voiceMiss = new Set();
+let voiceAudio = null;
+function stopAudio(){ if (SS && (SS.speaking || SS.pending)) SS.cancel(); if (voiceAudio) { voiceAudio.pause(); voiceAudio.onerror = null; voiceAudio = null; } }
+function playFile(url, rate, fallback){
+  stopAudio();
+  if (voiceMiss.has(url)) return fallback();
+  const a = new Audio(url); voiceAudio = a; a.playbackRate = rate; let done = false;
+  const fail = () => { if (done) return; done = true; voiceMiss.add(url); if (voiceAudio === a) fallback(); };
+  a.onerror = fail;
+  try { const p = a.play(); if (p && p.catch) p.catch(e => { if (e && e.name === 'NotAllowedError') { done = true; fallback(); } else fail(); }); } catch(e) { fail(); }
+}
+// 문장 읽기
+function saySent(si,l,d,slow){
+  const s = sentOf(si,l,d); if (!s) return;
+  if (sentPick() === 'tts') { stopAudio(); return speak(s[0], slow ? 0.55 : 0.85); }
+  playFile(VOICE_HOST + 'voice_g/' + vkey(si,l,d) + '.mp3', slow ? 0.7 : 1, () => speak(s[0], slow ? 0.55 : 0.85));
+}
+// 단어 하나 읽기 (매일 영단어 목소리 그대로)
+function sayWord(w){
+  w = String(w).toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9']+$/g,'');
+  const k = w.replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,''); if (!k) return;
+  const dir = voicePick === 'tts' ? '' : (WORD_DIR[voicePick] || 'voice');
+  if (!dir) { stopAudio(); return speak(w); }
+  playFile(VOICE_HOST + dir + '/' + k + '.mp3', 1, () => dir !== 'voice' ? playFile(VOICE_HOST + 'voice/' + k + '.mp3', 1, () => speak(w)) : speak(w));
+}
+window.saySent = saySent; window.sayWord = sayWord;
+function voiceRender(){
+  const cur = sentPick();
+  voiceList.innerHTML = VOICES.map(v => `
+    <div data-v="${v.id}" class="flex items-center gap-3 p-3 rounded-2xl border-2 cursor-pointer ${v.id === cur ? 'border-emerald-400 bg-emerald-50' : 'border-slate-100 bg-white'}">
+      <span class="text-2xl">${v.icon}</span>
+      <div class="flex-1 min-w-0"><div class="font-black text-sm text-slate-700">${v.name} ${v.id === cur ? '<span class="text-emerald-500">✔</span>' : ''}</div>
+      <div class="text-[11px] font-bold text-slate-400 truncate">${v.desc}</div></div>
+      <button data-play="${v.id}" class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 font-black bounce shrink-0">▶</button>
+    </div>`).join('') + `<p class="text-[10px] font-bold text-slate-400 px-1">💡 문장 속 단어를 누르면 매일 영단어 목소리로 단어만 읽어 줘요</p>`;
+}
+function voiceTry(id){ const s = sentOf(st,lv,dayIndex(mon,day)); const old = voicePick; voicePick = id; if (s) saySent(st,lv,dayIndex(mon,day)); else speak('Nice to meet you!'); voicePick = old; }
+function voiceOpen(){ voiceRender(); voiceModal.classList.remove('hidden'); }
+function voiceCloseFn(){ voiceModal.classList.add('hidden'); }
+btnVoice.onclick = voiceOpen; qVoice.onclick = voiceOpen; voiceClose.onclick = voiceCloseFn;
+voiceOk.onclick = () => { voiceCloseFn(); const v = VOICES.find(x => x.id === sentPick()); toast(`${v.icon} ${v.name}로 읽어요`); };
+voiceModal.onclick = e => { if (e.target === voiceModal) voiceCloseFn(); };
+voiceList.onclick = e => {
+  const pb = e.target.closest('[data-play]'); if (pb) { e.stopPropagation(); voiceTry(pb.dataset.play); return; }
+  const opt = e.target.closest('[data-v]'); if (!opt) return;
+  if (opt.dataset.v === 'tts') voicePick = 'tts'; else if (voicePick === 'tts') voicePick = 'g';   // 영단어 앱의 여자/남자 설정은 그대로 둠
+  try { localStorage.setItem('voicePick', voicePick); } catch(e) {}
+  voiceRender(); voiceTry(sentPick());
+};
+
+// ---------- 외움 ----------
+window.toggleMemo = (si,l,d,el) => {
+  if (!auth) return openLogin('로그인하면 외운 문장을 저장할 수 있어요 😊', true);
+  const k = sid(si,l,d);
+  const done = () => { const on = !memo.has(k); if (on) memo.add(k); else memo.delete(k); store.set(memoKey(), [...memo]); queueSync(k, on); renderAll(); if (on) toast('✅ 외운 문장에 넣었어요'); };
+  const card = el && el.closest('[data-card]');
+  if (card && !memo.has(k)) { card.classList.add('bye'); setTimeout(done, 320); } else done();
+};
+
+// 문장을 단어별로 눌러 들을 수 있게
+function wordSpans(text, big){
+  return text.split(' ').map(w => /[a-z]/i.test(w) ? `<span class="wd" onclick="sayWord('${esc(w).replace(/'/g,"\\'")}');this.classList.add('on');setTimeout(()=>this.classList.remove('on'),300)">${esc(w)}</span>` : esc(w)).join(' ');
+}
+function renderStages(){
+  stageTabs.innerHTML = STAGES.map((s,i)=>`<button onclick="setStage(${i})" class="py-2 rounded-2xl text-xs font-black bounce flex flex-col items-center ${i===st?s.color+' text-white shadow-md':'bg-white text-slate-500 border border-slate-200'}"><span class="text-lg leading-none">${s.emoji}</span>${s.name}</button>`).join('');
+  levelTabs.innerHTML = STAGES[st].levels.map((l,i)=>`<button onclick="setLevel(${i})" class="px-3.5 py-1.5 rounded-full text-xs font-black whitespace-nowrap bounce ${i===lv?'bg-slate-800 text-white':'bg-white text-slate-500 border border-slate-200'}">${l}</button>`).join('');
+}
+function renderProgress(){
+  const s = STAGES[st]; let n = 0;
+  for (let d=0; d<365; d++) if (memo.has(sid(st,lv,d))) n++;
+  progLabel.textContent = `${s.name} ${s.levels[lv]}`;
+  progNum.textContent = `${n} / 365`;
+  progBar.style.width = (n/365*100) + '%';
+}
+function renderMonths(){
+  monthTabs.innerHTML = Array.from({length:12},(_,i)=>i+1).map(m=>`<button onclick="setMonth(${m})" class="py-1.5 rounded-xl text-xs font-black bounce ${m===mon?'bg-indigo-500 text-white shadow':'bg-slate-100 text-slate-500'}">${m}월</button>`).join('');
+  const y = now.getFullYear(), first = new Date(y,mon-1,1).getDay(), dim = new Date(y,mon,0).getDate();
+  let h=''; for(let i=0;i<first;i++) h+='<div></div>';
+  for(let d=1; d<=dim; d++){
+    const isToday = (mon===now.getMonth()+1 && d===now.getDate()), sel = d===day, done = memo.has(sid(st,lv,dayIndex(mon,d)));
+    h += `<button onclick="setDay(${d})" class="aspect-square rounded-xl text-xs font-black bounce relative ${sel?'bg-amber-400 text-white shadow':done?'bg-emerald-50 text-emerald-600 border border-emerald-200':isToday?'bg-amber-50 text-amber-600 border-2 border-amber-300':'bg-slate-50 text-slate-600'}">${d}${isToday?'<span class="absolute -top-1 -right-1 text-[9px]">⭐</span>':''}${done?'<span class="absolute bottom-0 right-0.5 text-[8px]">✅</span>':''}</button>`;
+  }
+  dayGrid.innerHTML = h;
+}
+function renderCard(){
+  const s = STAGES[st], d = dayIndex(mon,day), S = sentOf(st,lv,d), W = weekOf(st,lv,d);
+  const isToday = (mon===now.getMonth()+1 && day===now.getDate());
+  dateLabel.textContent = `${mon}월 ${day}일`;
+  dayLabel.textContent = `${s.name} ${s.levels[lv]} · ${Math.floor(d/7)+1}주차 ${d%7+1}번째 문장`;
+  badge.textContent = isToday ? '오늘의 문장' : '선택한 날짜';
+  badge.className = 'text-[11px] font-black text-white px-3 py-1 rounded-full ' + (isToday?'bg-rose-400':'bg-slate-400');
+  if (!S) { cards.innerHTML = `<div class="text-center py-10 text-sm font-bold text-slate-400">${data(st) ? '이 학년 문장은 준비 중이에요 🛠️' : '문장을 불러오는 중...'}</div>`; return; }
+  const k = sid(st,lv,d), done = memo.has(k);
+  cards.innerHTML = `
+    ${W ? `<div class="rounded-2xl bg-violet-50 border border-violet-100 px-3 py-2 flex items-center gap-2">
+      <span class="text-[10px] font-black text-white bg-violet-500 px-2 py-0.5 rounded-full shrink-0">${Math.floor(d/7)+1}주 패턴</span>
+      <span class="eng font-bold text-violet-700 text-sm">${esc(W[0])}</span><span class="text-[11px] font-bold text-violet-400 truncate">${esc(W[1])}</span></div>` : ''}
+    <div data-card class="pop rounded-3xl ${done?'bg-slate-50 border-slate-200':'bg-gradient-to-b from-amber-50 to-white border-amber-100'} border-2 p-4 flex flex-col items-center gap-3">
+      <div class="text-7xl leading-none wob">${S[2]||'💬'}</div>
+      <div class="eng text-2xl sm:text-3xl font-semibold text-slate-700 text-center leading-snug">${wordSpans(S[0])}</div>
+      <div class="text-base font-black text-slate-600 text-center leading-snug">${esc(S[1])}</div>
+      <div class="text-[10px] font-bold text-slate-300 -mt-1">단어를 누르면 그 단어만 읽어 줘요</div>
+      <div class="grid grid-cols-2 gap-2 w-full">
+        <button onclick="saySent(${st},${lv},${d})" class="py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-black bounce shadow">🔊 문장 듣기</button>
+        <button onclick="saySent(${st},${lv},${d},1)" class="py-3 rounded-2xl bg-sky-100 text-sky-600 font-black bounce">🐢 천천히</button>
+      </div>
+      <button onclick="toggleMemo(${st},${lv},${d},this)" class="w-full py-3 rounded-2xl ${done?'bg-slate-200 text-slate-500':'bg-gradient-to-r from-emerald-400 to-teal-500 text-white shadow'} font-black bounce">${done?'↩️ 다시 외우기':'✅ 외웠어요'}</button>
+    </div>`;
+}
+function renderWeek(){
+  const d = dayIndex(mon,day), w = Math.floor(d/7), W = weekOf(st,lv,d);
+  if (!W) { weekBox.classList.add('hidden'); return; }
+  weekBox.classList.remove('hidden');
+  const a = w*7, b = Math.min(a+7, 365), rows = [];
+  for (let i=a; i<b; i++) {
+    const S = sentOf(st,lv,i); if (!S) continue;
+    const open = i <= d, done = memo.has(sid(st,lv,i));
+    rows.push(open ? `<div class="flex items-center gap-2 p-2 rounded-2xl ${i===d?'bg-amber-50 border border-amber-200':'bg-slate-50 border border-slate-100'}">
+      <span class="text-xl w-7 text-center">${S[2]||'💬'}</span>
+      <div class="flex-1 min-w-0"><div class="eng font-semibold text-slate-700 leading-tight">${esc(S[0])}</div><div class="text-[11px] font-bold text-slate-500 truncate">${esc(S[1])}</div></div>
+      ${done?'<span class="text-xs">✅</span>':''}
+      <button onclick="saySent(${st},${lv},${i})" class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 bounce shrink-0">🔊</button></div>`
+      : `<div class="flex items-center gap-2 p-2 rounded-2xl bg-slate-50/60 border border-dashed border-slate-200 text-[11px] font-bold text-slate-300"><span class="w-7 text-center">🔒</span>${mdOf(i)} 에 열려요</div>`);
+  }
+  const last = d === b-1;
+  weekBox.innerHTML = `
+    <div class="flex items-center justify-between"><h2 class="font-black text-sm text-violet-600">🗓️ ${w+1}주차 문장 <span class="eng text-violet-400">· ${esc(W[0])}</span></h2>
+    <span class="text-[11px] font-black text-violet-500">${Math.min(d-a+1,b-a)} / ${b-a}</span></div>
+    ${last ? `<div class="rounded-2xl bg-amber-100 text-amber-700 text-xs font-black px-3 py-2">🎉 이번 주 마지막 날! 이번 주 문장을 시험으로 복습해 봐요</div>` : ''}
+    ${rows.join('')}
+    <button onclick="weekQuiz(${a},${d})" class="py-2.5 rounded-2xl ${last?'bg-rose-500 text-white shadow':'bg-rose-50 text-rose-500'} text-sm font-black bounce">📝 이번 주 문장 시험 (${d-a+1}문제)</button>`;
+}
+function renderReview(){
+  if (!data(st)) return;
+  const idx = dayIndex(mon,day), list = [];
+  for (let i=idx-1; i>=0; i--) { const S = sentOf(st,lv,i); if (S && !memo.has(sid(st,lv,i))) list.push([S,i]); }
+  reviewCount.textContent = `${list.length}개`;
+  reviewBox.classList.toggle('hidden', !list.length);
+  reviewList.innerHTML = list.slice(0, reviewShown).map(([S,i]) => `
+    <div data-card class="flex items-center gap-2 p-2 rounded-2xl bg-slate-50 border border-slate-100">
+      <span class="text-xl w-7 text-center">${S[2]||'💬'}</span>
+      <div class="flex-1 min-w-0"><div class="eng font-semibold text-slate-700 leading-tight">${esc(S[0])}</div><div class="text-[11px] font-bold text-slate-500 truncate">${esc(S[1])}</div></div>
+      <span class="text-[9px] font-bold text-slate-300">${mdOf(i)}</span>
+      <button onclick="saySent(${st},${lv},${i})" class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 bounce shrink-0">🔊</button>
+      <button onclick="toggleMemo(${st},${lv},${i},this)" class="px-2.5 h-9 rounded-xl bg-emerald-500 text-white text-[11px] font-black bounce shrink-0">✅ 외움</button>
+    </div>`).join('');
+  btnMore.classList.toggle('hidden', list.length <= reviewShown);
+}
+function renderAll(){ renderStages(); renderProgress(); renderMonths(); renderCard(); renderWeek(); renderReview(); }
+function go(){ loadStage(st).then(renderAll); renderAll(); }
+window.setStage = i => { st=i; lv=0; reviewShown=10; store.set('sstage',st); store.set('slevel',lv); go(); };
+window.setLevel = i => { lv=i; reviewShown=10; store.set('slevel',lv); go(); };
+window.setMonth = m => { mon=m; day=Math.min(day, MD[m-1] + (m===2 && new Date(now.getFullYear(),1,29).getMonth()===1 ? 1:0)); reviewShown=10; renderAll(); };
+window.setDay = d => { day=d; reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+btnToday.onclick = () => { mon=now.getMonth()+1; day=now.getDate(); reviewShown=10; renderAll(); };
+btnMore.onclick = () => { reviewShown += 20; renderReview(); };
+
+// ---------- 패턴 목록 ----------
+function patOpen(){
+  const D = data(st); if (!D || !D.w[lv]) return toast('이 학년 문장은 준비 중이에요 🛠️');
+  const cur = Math.floor(dayIndex(mon,day)/7), todayW = Math.floor(dayIndex(now.getMonth()+1, now.getDate())/7);
+  patSub.textContent = `${STAGES[st].name} ${STAGES[st].levels[lv]} · 1년 ${D.w[lv].length}개 패턴 (일주일에 하나씩)`;
+  patList.innerHTML = D.w[lv].map((W,i) => {
+    let n = 0; for (let d=i*7; d<Math.min(i*7+7,365); d++) if (memo.has(sid(st,lv,d))) n++;
+    const [m,dd] = idxToMD(i*7);
+    return `<button onclick="patGo(${i})" class="w-full text-left flex items-center gap-2 p-2.5 rounded-2xl bounce ${i===cur?'bg-violet-100 border-2 border-violet-300':'bg-slate-50 border border-slate-100'}">
+      <span class="w-9 text-center text-[11px] font-black ${i===todayW?'text-rose-500':'text-slate-400'}">${i+1}주</span>
+      <div class="flex-1 min-w-0"><div class="eng font-bold text-slate-700 leading-tight truncate">${esc(W[0])}</div><div class="text-[11px] font-bold text-slate-400 truncate">${esc(W[1])} · ${m}/${dd}~</div></div>
+      ${n ? `<span class="text-[10px] font-black text-emerald-600">✅${n}</span>` : ''}${i===todayW?'<span class="text-[10px]">⭐</span>':''}</button>`;
+  }).join('');
+  patModal.classList.remove('hidden');
+  setTimeout(() => { const el = patList.children[cur]; if (el) el.scrollIntoView({block:'center'}); }, 30);
+}
+window.patGo = i => { const [m,d] = idxToMD(i*7); mon = m; day = d; patModal.classList.add('hidden'); reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+btnPat.onclick = patOpen; patClose.onclick = () => patModal.classList.add('hidden');
+patModal.onclick = e => { if (e.target === patModal) patModal.classList.add('hidden'); };
+
+// ---------- 로그인 / 서버 저장 (영단어와 같은 서버, 문장 키는 s: 로 시작) ----------
+async function api(path, body){
+  const r = await fetch(API + path, { method: body ? 'POST' : 'GET',
+    headers: Object.assign({'Content-Type':'application/json'}, auth ? {Authorization:'Bearer '+auth.token} : {}),
+    body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok) { const e = new Error(j.error || '서버 연결이 안 돼요'); e.status = r.status; throw e; }
+  return j;
+}
+function queueSync(k, on){ if (!auth) return; const p = store.get('spending', {}); p[k] = on; store.set('spending', p); flush(); }
+let flushing = false;
+async function flush(){
+  if (!auth || flushing) return;
+  const pend = store.get('spending', {}), ks = Object.keys(pend); if (!ks.length) return;
+  flushing = true;
+  try {
+    await api('/api/memo', { add: ks.filter(k=>pend[k]), del: ks.filter(k=>!pend[k]) });
+    const n2 = store.get('spending', {}); ks.forEach(k=>{ if (n2[k]===pend[k]) delete n2[k]; }); store.set('spending', n2);
+  } catch(e){ if (e.status===401) logout(true); }
+  flushing = false;
+  if (Object.keys(store.get('spending', {})).length && auth) setTimeout(flush, 15000);
+}
+async function pull(){
+  if (!auth) return;
+  try {
+    await flush();
+    const j = await api('/api/memo'), pend = store.get('spending', {});
+    memo = new Set((j.words||[]).filter(w => w.startsWith('s:')));
+    Object.keys(pend).forEach(k=> pend[k] ? memo.add(k) : memo.delete(k));
+    store.set(memoKey(), [...memo]); renderAll();
+  } catch(e){ if (e.status===401) logout(true); }
+}
+function askBox(o){
+  return new Promise(res => {
+    dlgEmoji.textContent = o.emoji || '🤔'; dlgTitle.textContent = o.title || ''; dlgMsg.textContent = o.msg || '';
+    dlgYes.textContent = o.ok || '확인'; dlgNo.textContent = o.cancel || '취소';
+    dlgYes.className = 'flex-1 py-3 rounded-2xl text-white font-black shadow bounce ' + (o.color || 'bg-rose-500');
+    dlg.classList.remove('hidden'); dlgBox.classList.remove('pop'); void dlgBox.offsetWidth; dlgBox.classList.add('pop');
+    const done = v => { dlg.classList.add('hidden'); dlgYes.onclick = dlgNo.onclick = dlg.onclick = null; res(v); };
+    dlgYes.onclick = () => done(true); dlgNo.onclick = () => done(false);
+    dlg.onclick = e => { if (e.target === dlg) done(false); };
+  });
+}
+let toastT; const toast_ = document.getElementById('toast');
+function toast(t){ toast_.textContent = t; toast_.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => toast_.classList.add('hidden'), 1800); }
+function renderUser(){ btnUser.textContent = auth ? '👤 ' + auth.nick : '🔑 로그인'; }
+function logout(expired){
+  if (auth) api('/api/logout', {}).catch(()=>{});
+  auth = null; store.set('auth', null); store.set('spending', {}); store.set('sqpending', []); store.set('sqplog', []); qReload();
+  memo = loadMemo(); renderUser(); renderAll();
+  if (!quiz.classList.contains('hidden') && !QZ) qRenderSetup();
+  if (expired) openLogin('다시 로그인해 주세요');
+}
+let signup = false;
+function setMode(){ lmTitle.textContent = signup ? '가입하기' : '로그인'; lmGo.textContent = signup ? '가입하고 시작!' : '로그인';
+  lmSwitch.textContent = signup ? '이미 있어요! 로그인하기' : '처음이에요! 가입하기'; lmMsg.textContent=''; }
+function openLogin(msg, info){ signup=false; setMode(); lmMsg.textContent = msg||''; lmMsg.className = 'min-h-[18px] text-xs font-bold mb-2 ' + (info ? 'text-violet-500' : 'text-rose-500'); loginModal.classList.remove('hidden'); setTimeout(()=>lmNick.focus(),50); }
+window.openLogin = openLogin;
+btnUser.onclick = async () => {
+  if (!auth) return openLogin();
+  const nick = auth.nick;
+  if (await askBox({ emoji:'👋', title: nick + '님, 로그아웃할까요?', msg:'외운 문장과 시험 기록은 아이디에 저장돼 있어서\n다시 로그인하면 그대로 볼 수 있어요', ok:'로그아웃', cancel:'더 공부할래요' })) {
+    logout(); toast('👋 ' + nick + '님, 또 만나요!');
+  }
+};
+lmSwitch.onclick = () => { signup = !signup; setMode(); };
+lmClose.onclick = () => loginModal.classList.add('hidden');
+lmPw.onkeydown = e => { if (e.key==='Enter') lmGo.click(); };
+lmGo.onclick = async () => {
+  const nick = lmNick.value.trim(), pw = lmPw.value;
+  if (!/^[가-힣a-zA-Z0-9_]{2,12}$/.test(nick)) { lmMsg.textContent='별명은 한글·영어·숫자 2~12자예요'; return; }
+  if (pw.length < 4) { lmMsg.textContent='비밀번호는 4자 이상이에요'; return; }
+  lmGo.disabled = true; lmMsg.textContent = '';
+  try {
+    const j = await api(signup ? '/api/signup' : '/api/login', { nick, pw });
+    auth = { token: j.token, nick: j.nick }; store.set('auth', auth);
+    memo = loadMemo();
+    loginModal.classList.add('hidden'); lmPw.value=''; renderUser(); renderAll(); pull(); qReload(); qPull(); toast('🎉 ' + auth.nick + '님, 반가워요!');
+    if (!quiz.classList.contains('hidden') && !QZ) qRenderSetup();
+  } catch(e){ lmMsg.textContent = e.message; }
+  lmGo.disabled = false;
+};
+window.addEventListener('online', () => { flush(); qFlush(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { pull(); qPull(); } });
+
+// ================= 시험치기 =================
+const LOGTAG = '[문장] ';
+const qKey = () => 'squiz_' + (auth ? auth.nick.toLowerCase() : '');
+const qLogKey = () => 'sqlogs_' + (auth ? auth.nick.toLowerCase() : '');
+let qres = auth ? store.get(qKey(), {}) : {};
+function qReload(){ qres = auth ? store.get(qKey(), {}) : {}; }
+const qs = { st:0, st2:0, lv:0, lv2:-1, m:1 };
+let QZ = null;
+const shuffle = a => { for (let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const qRange = () => { if (qs.st<0) return null; const b = (qs.st2==null||qs.st2<0) ? qs.st : qs.st2; return [Math.min(qs.st,b), Math.max(qs.st,b)]; };
+const qIsRange = () => { const r = qRange(); return !!r && r[0] !== r[1]; };
+const qStageList = () => { if (qs.st<0) return STAGES.map((_,i)=>i); const [a,b] = qRange(); const o=[]; for (let i=a;i<=b;i++) o.push(i); return o; };
+function qPool(){
+  const out = [];
+  qStageList().forEach(si => {
+    const S = STAGES[si], D = data(si); if (!D) return;
+    let lvs = (qs.st<0 || qs.lv<0 || qIsRange()) ? S.levels.map((_,i)=>i) : [qs.lv];
+    if (qIsRange() && si === qRange()[1] && qs.lv2 >= 0) lvs = lvs.filter(l => l <= qs.lv2);
+    const a = qs.m>0 ? dayIndex(qs.m,1) : 0, b = qs.m>0 ? a + MD[qs.m-1] : 365;
+    lvs.forEach(l => { for (let d=a; d<b; d++) { const s = D.s[l*365+d]; if (s) out.push({ s, si, l, d }); } });
+  });
+  return out;
+}
+const isWrong = it => { const r = qres[sid(it.si,it.l,it.d)]; return r && r[2]===0; };
+function qTitle(){
+  const m = ' · ' + (qs.m>0 ? qs.m+'월' : '1년');
+  if (qs.st<0) return '전체 단계' + m;
+  if (qIsRange()) { const [a,b] = qRange(); return STAGES[a].name + '~' + STAGES[b].name + (qs.lv2>=0 ? ' ' + STAGES[b].levels[qs.lv2] : '') + m; }
+  const S = STAGES[qs.st];
+  return S.name + ' ' + (qs.lv<0 ? '전체' : S.levels[qs.lv]) + m;
+}
+function qChip(on, txt, fn, col){
+  return `<button onclick="${fn}" class="px-2 py-2 rounded-2xl text-xs font-black bounce leading-tight ${on ? col+' text-white shadow' : 'bg-white text-slate-500 border border-slate-200'}">${txt}</button>`;
+}
+window.qSet = (k, v) => {
+  if (k === 'st') {
+    if (v < 0) { qs.st = -1; qs.st2 = -1; qs.lv = -1; }
+    else if (qs.st >= 0 && !qIsRange() && v !== qs.st) { qs.st2 = v; qs.lv = -1; qs.lv2 = -1; }
+    else { qs.st = v; qs.st2 = v; qs.lv = 0; }
+  } else qs[k] = v;
+  qRenderSetup();
+};
+function qTime(at){ if(!at) return ''; const d = new Date(/[TZ]/.test(at) ? at : at.replace(' ','T')+'Z'); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+function qRenderSetup(){
+  qStages.innerHTML = qChip(qs.st<0, '🌈<br>전체', "qSet('st',-1)", 'bg-purple-500') +
+    STAGES.map((S,i) => { const r = qRange(); const on = !!r && i>=r[0] && i<=r[1];
+      return qChip(on, S.emoji+'<br>'+S.name, `qSet('st',${i})`, S.color + (qIsRange() && (i===r[0]||i===r[1]) ? ' ring-2 ring-offset-1 ring-slate-700' : '')); }).join('');
+  qLevels.innerHTML = qs.st<0 ? '<span class="text-[11px] font-bold text-slate-400">유치원~대학 모든 학년에서 골라요</span>' :
+    qIsRange() ? (() => { const [a,b] = qRange(), B = STAGES[b];
+      return `<div class="w-full text-[11px] font-bold text-slate-500 mb-0.5">📚 ${STAGES[a].name} ~ <b class="text-slate-700">${B.name} ${qs.lv2>=0 ? B.levels[qs.lv2] : '전체'}</b></div>` +
+        qChip(qs.lv2<0, B.name+' 전체', "qSet('lv2',-1)", 'bg-slate-500') + B.levels.map((n,i) => qChip(qs.lv2===i, n, `qSet('lv2',${i})`, B.color)).join(''); })() :
+    qChip(qs.lv<0, '전체 학년', "qSet('lv',-1)", 'bg-slate-500') + STAGES[qs.st].levels.map((n,i) => qChip(qs.lv===i, n, `qSet('lv',${i})`, STAGES[qs.st].color)).join('');
+  qMonthAll.innerHTML = qChip(qs.m===0, '📅 1년 전체', "qSet('m',0)", 'bg-indigo-500').replace('px-2 py-2','w-full px-2 py-2');
+  qMonths.innerHTML = MD.map((_,i) => qChip(qs.m===i+1, (i+1)+'월', `qSet('m',${i+1})`, 'bg-rose-400')).join('');
+  qNumChips.innerHTML = [10,20,30,50].map(n => `<button onclick="qNum.value=${n}" class="flex-1 py-2 rounded-2xl bg-rose-50 text-rose-500 text-xs font-black bounce">${n}</button>`).join('');
+  qInfo.textContent = '문장 불러오는 중…'; qStart.disabled = qWrongBtn.disabled = true;
+  Promise.all(qStageList().map(loadStage)).then(() => {
+    const pool = qPool(), wrong = pool.filter(isWrong).length;
+    qInfo.innerHTML = `${qTitle()} · 문장 <span class="text-rose-500">${pool.length}</span>개 · 틀린 문장 <span class="text-amber-600">${wrong}</span>개`;
+    qNum.placeholder = `전부(${pool.length})`;
+    qStart.disabled = !pool.length; qStart.classList.toggle('opacity-40', !pool.length);
+    qWrongBtn.disabled = !wrong; qWrongBtn.classList.toggle('opacity-40', !wrong); qWrongBtn.classList.toggle('hidden', !auth);
+    qWrongBtn.textContent = `❌ 틀린 것만 다시 풀기 (${wrong}개)`;
+  });
+  const logs = auth ? store.get(qLogKey(), []) : [];
+  qLogs.innerHTML = !auth ? `<button onclick="openLogin('로그인하면 시험 기록과 틀린 문제가 저장돼요 😊', true)" class="text-[11px] font-black text-violet-500 underline text-left">🔑 로그인하면 시험 기록과 틀린 문제가 저장돼요</button>` : logs.length ? logs.slice(0,8).map(l => {
+    const pct = l.total ? Math.round(l.correct/l.total*100) : 0;
+    return `<div class="flex items-center gap-2 text-[11px] font-bold text-slate-500 bg-white rounded-xl px-3 py-1.5">
+      <span class="text-slate-300 w-[72px]">${qTime(l.at)}</span><span class="flex-1 truncate">${esc(l.title)}</span>
+      <span class="font-black ${pct>=80?'text-emerald-600':pct>=50?'text-amber-600':'text-rose-500'}">${l.correct}/${l.total}</span></div>`; }).join('')
+    : '<div class="text-[11px] font-bold text-slate-400">아직 기록이 없어요</div>';
+}
+function qPanel(name){ ['qSetup','qPlay','qEnd'].forEach(id => document.getElementById(id).classList.toggle('hidden', id!==name)); quiz.scrollTop = 0; }
+function qOpen(){ qs.st = st; qs.st2 = st; qs.lv = lv; qs.lv2 = -1; qs.m = mon; QZ = null; quiz.classList.remove('hidden'); document.body.style.overflow='hidden'; qPanel('qSetup'); qRenderSetup(); if (auth) qPull(); }
+function qCloseAll(){ stopAudio(); quiz.classList.add('hidden'); document.body.style.overflow=''; QZ = null; renderAll(); }
+window.weekQuiz = (a, d) => {
+  const list = []; for (let i=a; i<=d; i++) { const s = sentOf(st,lv,i); if (s) list.push({ s, si:st, l:lv, d:i }); }
+  quiz.classList.remove('hidden'); document.body.style.overflow='hidden';
+  qBegin(shuffle(list), `${STAGES[st].name} ${STAGES[st].levels[lv]} · ${Math.floor(a/7)+1}주차`);
+};
+
+// 문제 만들기
+// 빈칸 단어 위치 (단어 중간이 아닌 곳: 'are' 가 'parents' 안에서 잡히지 않게)
+function blankPos(t, a){
+  const isL = c => !!c && /[A-Za-z]/.test(c);
+  for (let i = t.indexOf(a); i >= 0; i = t.indexOf(a, i+1)) if (!isL(t[i-1]) && !isL(t[i+a.length])) return i;
+  return Math.max(0, t.indexOf(a));
+}
+function qMakeType(it){
+  const types = STAGES[it.si].qt.filter(t => !(t==='blank' && !it.s[3]) && !(t==='order' && it.s[0].split(' ').length > 14));
+  return types.length ? types[Math.random()*types.length|0] : 'mean';
+}
+function qDistract(it, n){
+  // 같은 학년의 다른 문장 뜻 (가까운 날짜 우선이면 너무 비슷해서 학년 전체에서 랜덤)
+  const D = data(it.si), base = it.l*365, out = new Set([it.s[1]]), res = [];
+  for (let tries=0; res.length < n && tries < 200; tries++) {
+    const s = D.s[base + (Math.random()*365|0)]; if (s && !out.has(s[1])) { out.add(s[1]); res.push(s); }
+  }
+  return res;
+}
+function qBegin(list, title){
+  if (!list.length) return;
+  QZ = { list, i:0, res:[], title };
+  document.activeElement && document.activeElement.blur();
+  qPanel('qPlay'); qShow();
+}
+function qStartFrom(wrongOnly){
+  let pool = qPool(); if (wrongOnly) pool = pool.filter(isWrong);
+  if (!pool.length) return;
+  const n = Math.max(1, Math.min(parseInt(qNum.value) || pool.length, pool.length));
+  qBegin(shuffle(pool).slice(0, n), qTitle() + (wrongOnly ? ' (틀린 것)' : ''));
+}
+const qCur = () => QZ.list[QZ.i];
+const qSayCur = (slow) => { const it = qCur(); saySent(it.si, it.l, it.d, slow); };
+function qShow(){
+  const it = qCur(), s = it.s, t = qMakeType(it);
+  Object.assign(QZ, { t, tries:0, hint:false, lock:false, pick:[] });
+  qProg.textContent = `${QZ.i+1} / ${QZ.list.length}`;
+  qBar.style.width = (QZ.i / QZ.list.length * 100) + '%';
+  qScore.textContent = `⭕ ${QZ.res.filter(r=>r[1]).length}`;
+  qWhere.textContent = `${STAGES[it.si].name} ${STAGES[it.si].levels[it.l]} · ${mdOf(it.d)}`;
+  qType.textContent = QT[t][0]; qType.className = 'text-[10px] font-black text-white px-2 py-0.5 rounded-full ' + QT[t][1];
+  qMsg.textContent = ''; qMsg.className = 'min-h-[1.5rem] text-sm font-black text-center';
+  qSlots.innerHTML = ''; qSub.textContent = '';
+  if (t === 'listen') {
+    qPic.innerHTML = `<button onclick="qSayCur()" class="w-24 h-24 rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 text-5xl shadow-lg bounce pop">🎧</button>`;
+    qAsk.textContent = '잘 듣고 알맞은 뜻을 골라요';
+    QZ.opts = shuffle([s, ...qDistract(it, 2)]).map(x => ({ html: `<span class="text-3xl">${x[2]||'💬'}</span><span>${esc(x[1])}</span>`, ok: x === s }));
+    setTimeout(() => { if (QZ && qCur() === it) qSayCur(); }, 350);
+  } else if (t === 'mean') {
+    qPic.innerHTML = `<div class="text-5xl leading-none pop">🤔</div>`;
+    qAsk.innerHTML = `<span class="eng font-semibold text-slate-700">${esc(s[0])}</span>`;
+    qSub.textContent = '알맞은 뜻을 골라요';
+    QZ.opts = shuffle([s, ...qDistract(it, 3)]).map(x => ({ html: `<span>${esc(x[1])}</span>`, ok: x === s }));
+  } else if (t === 'blank') {
+    const [ans, ...wr] = s[3], p = blankPos(s[0], ans);
+    qPic.innerHTML = `<div class="text-5xl leading-none pop">${s[2]||'✏️'}</div>`;
+    qAsk.innerHTML = `<span class="eng font-semibold text-slate-700">${esc(s[0].slice(0,p))}<span class="inline-block min-w-[4rem] border-b-4 border-rose-300 text-rose-500 px-1" id="qBlank">&nbsp;</span>${esc(s[0].slice(p+ans.length))}</span>`;
+    qSub.textContent = s[1];
+    QZ.opts = shuffle([ans, ...wr]).map(x => ({ html: `<span class="eng font-semibold text-lg">${esc(x)}</span>`, ok: x === ans, word: x }));
+  } else {   // order
+    qPic.innerHTML = `<div class="text-5xl leading-none pop">${s[2]||'🧩'}</div>`;
+    qAsk.textContent = s[1];
+    qSub.textContent = '단어를 순서대로 눌러 문장을 만들어요';
+    QZ.words = s[0].split(' ');
+    let order = shuffle(QZ.words.map((w,i)=>i));
+    if (QZ.words.length > 1 && order.every((v,i)=>v===i)) order.reverse();
+    QZ.chips = order;
+  }
+  qRenderOpts();
+}
+function qRenderOpts(state){
+  const it = qCur();
+  if (QZ.t === 'order') {
+    const used = new Set(QZ.pick);
+    qSlots.innerHTML = `<div class="min-h-[3.5rem] w-full rounded-2xl border-2 border-dashed ${state==='ok'?'border-emerald-400 bg-emerald-50':state==='bad'?'border-rose-400 bg-rose-50':'border-slate-200 bg-slate-50'} p-2 flex flex-wrap gap-1.5 justify-center items-center">
+      ${QZ.pick.length ? QZ.pick.map((wi,j) => `<button onclick="qUnpick(${j})" class="px-2.5 py-1.5 rounded-xl bg-white border-2 border-violet-300 eng font-semibold text-lg text-slate-700 bounce">${esc(QZ.words[wi])}</button>`).join('') : '<span class="text-xs font-bold text-slate-300">여기에 문장이 만들어져요</span>'}</div>`;
+    qOpts.innerHTML = `<div class="bg-white/90 rounded-[1.5rem] p-3 shadow-lg flex flex-wrap gap-2 justify-center">
+      ${QZ.chips.map(wi => `<button onclick="qPick(${wi})" ${used.has(wi)||QZ.lock?'disabled':''} class="px-3 py-2 rounded-xl border-b-4 eng font-semibold text-lg bounce ${used.has(wi)?'bg-slate-100 border-slate-200 text-slate-300':'bg-violet-50 border-violet-200 text-violet-700'}">${esc(QZ.words[wi])}</button>`).join('')}</div>
+      <button onclick="qCheck()" class="w-full h-12 rounded-xl bg-rose-500 border-b-4 border-rose-700 text-white font-black text-lg bounce">${QZ.lock==='next' ? '다음 ▶' : '확인 ✔'}</button>`;
+    return;
+  }
+  qOpts.innerHTML = QZ.opts.map((o,i) => {
+    let cls = 'bg-white border-slate-200 text-slate-700';
+    if (o.off) cls = 'bg-slate-100 border-slate-100 text-slate-300 line-through';
+    if (o.bad) cls = 'bg-rose-50 border-rose-300 text-rose-400 line-through';
+    if (o.ok && (state==='ok' || state==='show')) cls = 'bg-emerald-50 border-emerald-400 text-emerald-700';
+    return `<button onclick="qPickOpt(${i})" ${o.off||o.bad||QZ.lock?'disabled':''} class="w-full min-h-[3.5rem] px-4 py-2.5 rounded-2xl border-2 border-b-4 ${cls} font-black text-base flex items-center gap-3 text-left bounce shadow-sm"><span class="w-6 h-6 shrink-0 rounded-full bg-slate-100 text-slate-400 text-xs flex items-center justify-center">${i+1}</span>${o.html}</button>`;
+  }).join('') + (QZ.lock==='next' ? `<button onclick="qNext()" class="w-full h-12 rounded-xl bg-rose-500 border-b-4 border-rose-700 text-white font-black text-lg bounce">다음 ▶</button>` : '');
+}
+function qShake(){ qCard.classList.remove('shake'); void qCard.offsetWidth; qCard.classList.add('shake'); }
+function qGood(){
+  const ok = !QZ.hint; qRecord(ok); QZ.lock = true;
+  qMsg.textContent = ok ? ['🎉 정답!','👏 잘했어요!','🌟 최고예요!'][Math.random()*3|0] : '⭕ 맞았어요! (힌트를 써서 다시 풀기에 넣어둘게요)';
+  qMsg.className = 'min-h-[1.5rem] text-sm font-black text-center text-emerald-600';
+  if (QZ.t === 'blank') { const b = document.getElementById('qBlank'); if (b) { b.textContent = qCur().s[3][0]; b.className = 'inline-block border-b-4 border-emerald-400 text-emerald-600 px-1'; } }
+  qSayCur();
+  const it = qCur();
+  setTimeout(() => { if (QZ && qCur() === it) qNext(); }, ok ? 1600 : 2200);
+}
+function qBad(reveal){
+  if (++QZ.tries < 2 && !reveal) {
+    qShake(); qMsg.textContent = '😮 아까워요! 한 번 더 해 볼까요?'; qMsg.className = 'min-h-[1.5rem] text-sm font-black text-center text-rose-500';
+    return false;
+  }
+  qRecord(false); QZ.lock = 'next'; qSayCur();
+  const s = qCur().s;
+  qMsg.innerHTML = `정답: <span class="eng text-base text-amber-600">${esc(s[0])}</span><br><span class="text-xs text-slate-500">${esc(s[1])}</span>`;
+  qMsg.className = 'min-h-[1.5rem] text-sm font-black text-center text-slate-600';
+  if (QZ.t === 'blank') { const b = document.getElementById('qBlank'); if (b) { b.textContent = s[3][0]; b.className = 'inline-block border-b-4 border-amber-400 text-amber-600 px-1'; } }
+  return true;
+}
+window.qPickOpt = i => {
+  if (!QZ || QZ.lock) return;
+  const o = QZ.opts[i];
+  if (QZ.t === 'blank') { const b = document.getElementById('qBlank'); if (b) b.textContent = o.word; }
+  if (o.ok) { qRenderOpts('ok'); qGood(); qRenderOpts('ok'); }
+  else { o.bad = true; if (qBad()) qRenderOpts('show'); else { qRenderOpts(); const it = qCur(); setTimeout(() => { const b = document.getElementById('qBlank'); if (b && QZ && qCur() === it && !QZ.lock) b.innerHTML = '&nbsp;'; }, 700); } }
+};
+window.qPick = wi => { if (!QZ || QZ.lock || QZ.pick.includes(wi)) return; QZ.pick.push(wi); sayWord(QZ.words[wi]); qRenderOpts(); if (QZ.pick.length === QZ.words.length) qCheck(); };
+window.qUnpick = j => { if (!QZ || QZ.lock) return; QZ.pick.splice(j, 1); qRenderOpts(); };
+window.qCheck = () => {
+  if (!QZ) return;
+  if (QZ.lock === 'next') return qNext();
+  if (QZ.lock || QZ.t !== 'order') return;
+  if (QZ.pick.length < QZ.words.length) { qMsg.textContent = '단어를 모두 눌러 주세요 ✏️'; qMsg.className='min-h-[1.5rem] text-sm font-black text-center text-slate-400'; qShake(); return; }
+  const made = QZ.pick.map(i => QZ.words[i]).join(' ');
+  if (made === QZ.words.join(' ')) { QZ.lock = true; qRenderOpts('ok'); qGood(); }
+  else {
+    if (qBad()) { QZ.pick = QZ.words.map((_,i)=>i); qRenderOpts('show'); }
+    else { qRenderOpts('bad'); QZ.lock = true; const it = qCur(); setTimeout(() => { if (!QZ || qCur() !== it || QZ.lock !== true) return; QZ.pick = []; QZ.lock = false; qRenderOpts(); }, 800); }
+  }
+};
+window.qNext = () => { if (!QZ) return; QZ.i++; if (QZ.i >= QZ.list.length) return qFinish(); qShow(); };
+window.qSayCur = qSayCur;
+function qHintFn(){
+  if (!QZ || QZ.lock) return;
+  if (QZ.t === 'order') {
+    let k = 0; while (k < QZ.pick.length && QZ.words[QZ.pick[k]] === QZ.words[k]) k++;
+    if (k >= QZ.words.length) return;
+    QZ.pick = QZ.words.map((_,i)=>i).slice(0, k+1); QZ.hint = true; qRenderOpts(); return;
+  }
+  const wrong = QZ.opts.filter(o => !o.ok && !o.off && !o.bad);
+  if (wrong.length <= 1) return toast('💡 이제 둘 중 하나예요!');
+  wrong[Math.random()*wrong.length|0].off = true; QZ.hint = true; qRenderOpts();
+}
+function qRecord(ok){
+  const it = qCur(), k = sid(it.si,it.l,it.d);
+  QZ.res.push([it, ok]);
+  if (!auth) return;
+  const r = qres[k] || [0,0,null]; if (ok) r[0]++; else r[1]++; r[2] = ok ? 1 : 0; qres[k] = r; store.set(qKey(), qres);
+  { const pq = store.get('sqpending', []); pq.push([k, ok?1:0]); store.set('sqpending', pq); qFlush(); }
+  if (ok && !memo.has(k)) { memo.add(k); store.set(memoKey(), [...memo]); queueSync(k, true); }
+}
+function qFinish(){
+  stopAudio();
+  const t = QZ.res.length, c = QZ.res.filter(r=>r[1]).length;
+  if (!t) { QZ = null; qPanel('qSetup'); qRenderSetup(); return; }
+  const log = { title: LOGTAG + QZ.title, total: t, correct: c };
+  if (auth) { const logs = store.get(qLogKey(), []); logs.unshift({ at: new Date().toISOString(), title: QZ.title, total: t, correct: c }); store.set(qLogKey(), logs.slice(0,30)); }
+  if (auth) { const pl = store.get('sqplog', []); pl.push(log); store.set('sqplog', pl); qFlush(); }
+  const pct = Math.round(c/t*100), wrong = QZ.res.filter(r=>!r[1]).map(r=>r[0]);
+  const face = pct===100 ? '🏆' : pct>=80 ? '🥳' : pct>=50 ? '😊' : '💪';
+  const msg = pct===100 ? '다 맞았어요! 천재!' : pct>=80 ? '정말 잘했어요!' : pct>=50 ? '좋아요, 조금만 더!' : '틀린 건 다시 풀면 돼요!';
+  QZ.wrong = wrong;
+  qEnd.innerHTML = `
+    <div class="bg-white rounded-[2rem] shadow-xl p-6 border-4 border-rose-200 flex flex-col items-center gap-2 pop">
+      <div class="text-7xl wob">${face}</div>
+      <div class="text-xs font-black text-slate-400">${esc(QZ.title)}</div>
+      <div class="text-4xl font-black text-rose-500 eng">${c} / ${t}</div>
+      <div class="text-sm font-black text-slate-600">${msg}</div>
+      <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mt-1"><div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500" style="width:${pct}%"></div></div>
+      ${!auth ? '<div class="text-[11px] font-bold text-amber-600 mt-1">로그인하면 점수와 틀린 문제가 내 아이디에 저장돼요</div>' : ''}
+    </div>
+    <div class="flex flex-col gap-2">
+      ${wrong.length ? `<button onclick="qRetryWrong()" class="w-full py-3.5 rounded-2xl bg-amber-400 text-white font-black text-lg shadow bounce">❌ 방금 틀린 ${wrong.length}개 다시 풀기</button>` : ''}
+      <button onclick="qPanel('qSetup'); QZ=null; qRenderSetup();" class="w-full py-3 rounded-2xl bg-rose-500 text-white font-black bounce">🔁 다른 시험 보기</button>
+    </div>
+    <div class="bg-white rounded-[2rem] shadow p-4 flex flex-col gap-1.5">
+      ${QZ.res.map(([it,ok]) => `<div class="flex items-center gap-2 p-2 rounded-2xl ${ok?'bg-emerald-50':'bg-rose-50'}">
+        <span>${ok?'⭕':'❌'}</span><span class="text-xl">${it.s[2]||'💬'}</span>
+        <div class="flex-1 min-w-0"><div class="eng font-semibold text-slate-700 leading-tight">${esc(it.s[0])}</div><div class="text-[11px] font-bold text-slate-500 truncate">${esc(it.s[1])}</div></div>
+        <button onclick="saySent(${it.si},${it.l},${it.d})" class="w-8 h-8 rounded-xl bg-white text-sky-500 bounce shrink-0">🔊</button></div>`).join('')}
+    </div>`;
+  qPanel('qEnd');
+}
+window.qRetryWrong = () => { if (QZ && QZ.wrong) qBegin(shuffle(QZ.wrong.slice()), QZ.title.replace(/ \(틀린 것\)$/,'') + ' (틀린 것)'); };
+window.qPanel = qPanel; window.qRenderSetup = qRenderSetup;
+
+let qFlushing = false;
+async function qFlush(){
+  if (!auth || qFlushing) return;
+  const pq = store.get('sqpending', []), pl = store.get('sqplog', []);
+  if (!pq.length && !pl.length) return;
+  qFlushing = true;
+  try {
+    await api('/api/quiz', { results: pq, logs: pl });
+    store.set('sqpending', store.get('sqpending', []).slice(pq.length));
+    store.set('sqplog', store.get('sqplog', []).slice(pl.length));
+  } catch(e){ if (e.status===401) logout(true); else setTimeout(qFlush, 15000); }
+  qFlushing = false;
+  if (auth && (store.get('sqpending', []).length || store.get('sqplog', []).length)) setTimeout(qFlush, 500);
+}
+async function qPull(){
+  if (!auth) return;
+  try {
+    await qFlush();
+    const j = await api('/api/quiz');
+    qres = {}; Object.entries(j.words || {}).forEach(([k,v]) => { if (k.startsWith('s:')) qres[k] = v; });
+    store.get('sqpending', []).forEach(([k,ok]) => { const r = qres[k] || [0,0,null]; if (ok) r[0]++; else r[1]++; r[2] = ok; qres[k] = r; });
+    store.set(qKey(), qres);
+    store.set(qLogKey(), (j.logs||[]).filter(l => (l.title||'').startsWith(LOGTAG)).map(l => ({ title:l.title.slice(LOGTAG.length), total:l.total, correct:l.correct, at:l.created_at })));
+    if (!quiz.classList.contains('hidden') && !QZ) qRenderSetup();
+  } catch(e){ if (e.status===401) logout(true); }
+}
+
+btnQuiz.onclick = qOpen;
+qClose.onclick = qCloseAll;
+qStart.onclick = () => qStartFrom(false);
+qWrongBtn.onclick = () => qStartFrom(true);
+qSay.onclick = () => QZ && qSayCur();
+qHint.onclick = qHintFn;
+qQuit.onclick = async () => {
+  if (!QZ) return;
+  if (await askBox({ emoji:'🙋', title:'여기까지만 할까요?', msg: auth ? '지금까지 푼 문제는 저장돼요' : '지금까지 푼 결과를 보여 줄게요', ok:'그만할래요', cancel:'계속 풀기', color:'bg-sky-500' })) qFinish();
+};
+document.addEventListener('keydown', e => {
+  if (quiz.classList.contains('hidden') || qPlay.classList.contains('hidden') || !QZ || !dlg.classList.contains('hidden') || !voiceModal.classList.contains('hidden')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[1-4]$/.test(e.key) && QZ.t !== 'order') { e.preventDefault(); const i = +e.key-1; if (QZ.opts[i]) qPickOpt(i); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (QZ.lock === 'next') qNext(); else if (QZ.t === 'order') qCheck(); }
+  else if (e.key === 'Backspace' && QZ.t === 'order' && QZ.pick.length) { e.preventDefault(); qUnpick(QZ.pick.length-1); }
+});
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+renderUser(); go(); pull(); qPull(); flush(); qFlush();
+</script>
+</body>
+</html>
