@@ -295,11 +295,11 @@ function speak(text, rate=0.85){
 const VOICE_HOST = 'https://engkor.duckdns.org/';
 // 문장은 구글 목소리(voice_g) 파일 → 없으면 폰 목소리. 단어를 누르면 매일 영단어 목소리로 읽어 줘요
 const VOICES = [
-  { id:'gf',  dir:'voice_gf', icon:'👩‍🏫', name:'구글 여자 목소리', desc:'또렷한 여자 선생님 목소리 (구글 AI)' },
-  { id:'g',   dir:'voice_g',  icon:'👨‍🏫', name:'구글 남자 목소리', desc:'차분한 남자 선생님 목소리 (구글 AI)' },
+  { id:'gf',  dir:'voice_gf', icon:'👩‍🏫', name:'Kore 목소리', desc:'여자 · 구글 AI 원어민' },
+  { id:'g',   dir:'voice_g',  icon:'👨‍🏫', name:'Charon 목소리', desc:'남자 · 구글 AI 원어민' },
   { id:'tts', dir:'',        icon:'📱', name:'폰 기본 목소리', desc:'휴대폰에 들어 있는 음성 (인터넷 없이도 가능)' }
 ];
-const WORD_DIR = { f:'voice', m:'voice_m', g:'voice_g', gf:'voice' };
+const WORD_DIR = { f:'voice', m:'voice_m', g:'voice_g', gf:'voice_gf' };
 let voicePick = (() => { try { return localStorage.getItem('voicePick') || 'f'; } catch(e) { return 'f'; } })();   // 영단어 앱과 같은 설정
 // 영단어 앱 설정과 함께 씀: 여자(f) ↔ 구글 여자(gf), 남자(m)·구글(g) ↔ 구글 남자(g)
 const sentPick = () => voicePick === 'tts' ? 'tts' : (voicePick === 'f' || voicePick === 'gf') ? 'gf' : 'g';
@@ -354,7 +354,7 @@ voiceList.onclick = e => {
   const opt = e.target.closest('[data-v]'); if (!opt) return;
   const v = opt.dataset.v;
   if (v === 'tts') voicePick = 'tts';
-  else if (v === 'gf') { if (voicePick !== 'f') voicePick = 'f'; }            // 영단어 앱도 여자 목소리로
+  else if (v === 'gf') { if (voicePick !== 'f' && voicePick !== 'gf') voicePick = 'f'; }   // 영단어 앱도 여자 목소리로
   else if (voicePick !== 'm' && voicePick !== 'g') voicePick = 'g';        // 남자: 영단어 앱의 남자 설정은 그대로
   try { localStorage.setItem('voicePick', voicePick); } catch(e) {}
   voiceRender(); voiceTry(sentPick());
