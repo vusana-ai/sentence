@@ -240,6 +240,7 @@ let st = Math.min(store.get('sstage', 0), STAGES.length-1), lv = store.get('slev
 if (lv >= STAGES[st].levels.length) lv = 0;
 let mon = now.getMonth()+1, day = now.getDate();
 let reviewShown = 10;
+let monthAll = false;   // 월 버튼을 누르면 그 달 전체 보기
 const loading = {};
 
 function dayIndex(m,d){ let i=0; for(let k=0;k<m-1;k++) i+=MD[k]; return i + Math.min(d,MD[m-1]) - 1; }
@@ -294,12 +295,14 @@ function speak(text, rate=0.85){
 const VOICE_HOST = 'https://engkor.duckdns.org/';
 // 문장은 구글 목소리(voice_g) 파일 → 없으면 폰 목소리. 단어를 누르면 매일 영단어 목소리로 읽어 줘요
 const VOICES = [
-  { id:'g',   dir:'voice_g', icon:'🎙️', name:'구글 목소리', desc:'구글 AI 원어민 목소리 (문장이 없으면 폰 목소리)' },
+  { id:'gf',  dir:'voice_gf', icon:'👩‍🏫', name:'구글 여자 목소리', desc:'또렷한 여자 선생님 목소리 (구글 AI)' },
+  { id:'g',   dir:'voice_g',  icon:'👨‍🏫', name:'구글 남자 목소리', desc:'차분한 남자 선생님 목소리 (구글 AI)' },
   { id:'tts', dir:'',        icon:'📱', name:'폰 기본 목소리', desc:'휴대폰에 들어 있는 음성 (인터넷 없이도 가능)' }
 ];
-const WORD_DIR = { f:'voice', m:'voice_m', g:'voice_g' };
-let voicePick = (() => { try { return localStorage.getItem('voicePick') || 'g'; } catch(e) { return 'g'; } })();   // 영단어 앱과 같은 설정
-const sentPick = () => voicePick === 'tts' ? 'tts' : 'g';
+const WORD_DIR = { f:'voice', m:'voice_m', g:'voice_g', gf:'voice' };
+let voicePick = (() => { try { return localStorage.getItem('voicePick') || 'f'; } catch(e) { return 'f'; } })();   // 영단어 앱과 같은 설정
+// 영단어 앱 설정과 함께 씀: 여자(f) ↔ 구글 여자(gf), 남자(m)·구글(g) ↔ 구글 남자(g)
+const sentPick = () => voicePick === 'tts' ? 'tts' : (voicePick === 'f' || voicePick === 'gf') ? 'gf' : 'g';
 const voiceMiss = new Set();
 let voiceAudio = null;
 function stopAudio(){ if (SS && (SS.speaking || SS.pending)) SS.cancel(); if (voiceAudio) { voiceAudio.pause(); voiceAudio.onerror = null; voiceAudio = null; } }
@@ -314,8 +317,12 @@ function playFile(url, rate, fallback){
 // 문장 읽기
 function saySent(si,l,d,slow){
   const s = sentOf(si,l,d); if (!s) return;
-  if (sentPick() === 'tts') { stopAudio(); return speak(s[0], slow ? 0.55 : 0.85); }
-  playFile(VOICE_HOST + 'voice_g/' + vkey(si,l,d) + '.mp3', slow ? 0.7 : 1, () => speak(s[0], slow ? 0.55 : 0.85));
+  const p = sentPick(), tts = () => speak(s[0], slow ? 0.55 : 0.85);
+  if (p === 'tts') { stopAudio(); return tts(); }
+  // 고른 목소리 → 없으면 다른 구글 목소리 → 그래도 없으면 폰 목소리
+  const dirs = p === 'gf' ? ['voice_gf','voice_g'] : ['voice_g','voice_gf'], rate = slow ? 0.7 : 1;
+  const day0 = d, url = dir => VOICE_HOST + dir + '/' + vkey(si,l,day0) + '.mp3';
+  playFile(url(dirs[0]), rate, () => playFile(url(dirs[1]), rate, tts));
 }
 // 단어 하나 읽기 (매일 영단어 목소리 그대로)
 function sayWord(w){
@@ -345,7 +352,10 @@ voiceModal.onclick = e => { if (e.target === voiceModal) voiceCloseFn(); };
 voiceList.onclick = e => {
   const pb = e.target.closest('[data-play]'); if (pb) { e.stopPropagation(); voiceTry(pb.dataset.play); return; }
   const opt = e.target.closest('[data-v]'); if (!opt) return;
-  if (opt.dataset.v === 'tts') voicePick = 'tts'; else if (voicePick === 'tts') voicePick = 'g';   // 영단어 앱의 여자/남자 설정은 그대로 둠
+  const v = opt.dataset.v;
+  if (v === 'tts') voicePick = 'tts';
+  else if (v === 'gf') { if (voicePick !== 'f') voicePick = 'f'; }            // 영단어 앱도 여자 목소리로
+  else if (voicePick !== 'm' && voicePick !== 'g') voicePick = 'g';        // 남자: 영단어 앱의 남자 설정은 그대로
   try { localStorage.setItem('voicePick', voicePick); } catch(e) {}
   voiceRender(); voiceTry(sentPick());
 };
@@ -379,12 +389,13 @@ function renderMonths(){
   const y = now.getFullYear(), first = new Date(y,mon-1,1).getDay(), dim = new Date(y,mon,0).getDate();
   let h=''; for(let i=0;i<first;i++) h+='<div></div>';
   for(let d=1; d<=dim; d++){
-    const isToday = (mon===now.getMonth()+1 && d===now.getDate()), sel = d===day, done = memo.has(sid(st,lv,dayIndex(mon,d)));
-    h += `<button onclick="setDay(${d})" class="aspect-square rounded-xl text-xs font-black bounce relative ${sel?'bg-amber-400 text-white shadow':done?'bg-emerald-50 text-emerald-600 border border-emerald-200':isToday?'bg-amber-50 text-amber-600 border-2 border-amber-300':'bg-slate-50 text-slate-600'}">${d}${isToday?'<span class="absolute -top-1 -right-1 text-[9px]">⭐</span>':''}${done?'<span class="absolute bottom-0 right-0.5 text-[8px]">✅</span>':''}</button>`;
+    const isToday = (mon===now.getMonth()+1 && d===now.getDate()), sel = !monthAll && d===day, done = memo.has(sid(st,lv,dayIndex(mon,d)));
+    h += `<button onclick="setDay(${d})" class="aspect-square rounded-xl text-xs font-black bounce relative ${sel?'bg-amber-400 text-white shadow':monthAll?(done?'bg-amber-100 text-emerald-600 border-2 border-amber-300':'bg-amber-100 text-amber-700 border-2 border-amber-300'):done?'bg-emerald-50 text-emerald-600 border border-emerald-200':isToday?'bg-amber-50 text-amber-600 border-2 border-amber-300':'bg-slate-50 text-slate-600'}">${d}${isToday?'<span class="absolute -top-1 -right-1 text-[9px]">⭐</span>':''}${done?'<span class="absolute bottom-0 right-0.5 text-[8px]">✅</span>':''}</button>`;
   }
   dayGrid.innerHTML = h;
 }
 function renderCard(){
+  if (monthAll) return renderMonthList();
   const s = STAGES[st], d = dayIndex(mon,day), S = sentOf(st,lv,d), W = weekOf(st,lv,d);
   const isToday = (mon===now.getMonth()+1 && day===now.getDate());
   dateLabel.textContent = `${mon}월 ${day}일`;
@@ -410,6 +421,7 @@ function renderCard(){
     </div>`;
 }
 function renderWeek(){
+  if (monthAll) { weekBox.classList.add('hidden'); return; }
   const d = dayIndex(mon,day), w = Math.floor(d/7), W = weekOf(st,lv,d);
   if (!W) { weekBox.classList.add('hidden'); return; }
   weekBox.classList.remove('hidden');
@@ -434,7 +446,7 @@ function renderWeek(){
 }
 function renderReview(){
   if (!data(st)) return;
-  const idx = dayIndex(mon,day), list = [];
+  const idx = monthAll ? dayIndex(mon,1) : dayIndex(mon,day), list = [];
   for (let i=idx-1; i>=0; i--) { const S = sentOf(st,lv,i); if (S && !memo.has(sid(st,lv,i))) list.push([S,i]); }
   reviewCount.textContent = `${list.length}개`;
   reviewBox.classList.toggle('hidden', !list.length);
@@ -448,13 +460,57 @@ function renderReview(){
     </div>`).join('');
   btnMore.classList.toggle('hidden', list.length <= reviewShown);
 }
+
+// ---------- 한 달 전체 보기 ----------
+function renderMonthList(){
+  const s = STAGES[st], a = dayIndex(mon,1), n = MD[mon-1];
+  dateLabel.textContent = `${mon}월 전체`;
+  dayLabel.textContent = `${s.name} ${s.levels[lv]} · ${n}문장 (날짜를 누르면 그날만)`;
+  badge.textContent = '이 달 전체';
+  badge.className = 'text-[11px] font-black text-white px-3 py-1 rounded-full bg-indigo-400 whitespace-nowrap shrink-0';
+  if (!data(st)) { cards.innerHTML = `<div class="text-center py-10 text-sm font-bold text-slate-400">문장을 불러오는 중...</div>`; return; }
+  let done = 0, rows = '', lastW = -1;
+  for (let i=a; i<a+n; i++) {
+    const S = sentOf(st,lv,i); if (!S) continue;
+    const k = memo.has(sid(st,lv,i)); if (k) done++;
+    const w = Math.floor(i/7), W = weekOf(st,lv,i);
+    if (w !== lastW && W) { lastW = w; rows += `<div class="flex items-center gap-2 mt-1"><span class="text-[10px] font-black text-white bg-violet-500 px-2 py-0.5 rounded-full shrink-0">${w+1}주</span><span class="eng font-bold text-violet-700 text-xs truncate">${esc(W[0])}</span><span class="text-[10px] font-bold text-violet-400 truncate">${esc(W[1])}</span></div>`; }
+    const isToday = (mon===now.getMonth()+1 && i-a+1===now.getDate());
+    rows += `<div class="flex items-center gap-2 p-2 rounded-2xl ${isToday?'bg-amber-50 border-2 border-amber-300':k?'bg-emerald-50/60 border border-emerald-100':'bg-slate-50 border border-slate-100'}">
+      <button onclick="setDay(${i-a+1})" class="w-9 shrink-0 text-center bounce"><div class="text-[10px] font-black ${isToday?'text-rose-500':'text-slate-400'}">${mon}/${i-a+1}</div><div class="text-lg leading-none">${S[2]||'💬'}</div></button>
+      <div class="flex-1 min-w-0" onclick="setDay(${i-a+1})"><div class="eng font-semibold text-slate-700 leading-tight">${esc(S[0])}</div><div class="text-[11px] font-bold text-slate-500 truncate">${esc(S[1])}</div></div>
+      <button onclick="saySent(${st},${lv},${i})" class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 bounce shrink-0">🔊</button>
+      <button onclick="monthMemo(${i})" class="w-9 h-9 rounded-xl ${k?'bg-emerald-500 text-white':'bg-white border border-slate-200 text-slate-300'} font-black bounce shrink-0">✓</button>
+    </div>`;
+  }
+  cards.innerHTML = `
+    <div class="flex items-center gap-3 rounded-2xl bg-indigo-50 border border-indigo-100 px-3 py-2">
+      <div class="flex-1"><div class="text-xs font-black text-indigo-600">${mon}월에 외운 문장</div>
+      <div class="h-2.5 bg-white rounded-full overflow-hidden mt-1"><div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500" style="width:${n?done/n*100:0}%"></div></div></div>
+      <div class="text-sm font-black text-emerald-600 whitespace-nowrap">${done} / ${n}</div>
+    </div>
+    ${rows}
+    <button onclick="monthQuiz()" class="mt-1 py-3 rounded-2xl bg-rose-500 text-white font-black shadow bounce">📝 ${mon}월 문장 시험 (${n}문제)</button>`;
+}
+window.monthMemo = i => {
+  if (!auth) return openLogin('로그인하면 외운 문장을 저장할 수 있어요 😊', true);
+  const k = sid(st,lv,i), on = !memo.has(k);
+  if (on) memo.add(k); else memo.delete(k);
+  store.set(memoKey(), [...memo]); queueSync(k, on); renderAll();
+};
+window.monthQuiz = () => {
+  const a = dayIndex(mon,1), list = [];
+  for (let i=a; i<a+MD[mon-1]; i++) { const s = sentOf(st,lv,i); if (s) list.push({ s, si:st, l:lv, d:i }); }
+  quiz.classList.remove('hidden'); document.body.style.overflow='hidden';
+  qBegin(shuffle(list), `${STAGES[st].name} ${STAGES[st].levels[lv]} · ${mon}월`);
+};
 function renderAll(){ renderStages(); renderProgress(); renderMonths(); renderCard(); renderWeek(); renderReview(); }
 function go(){ loadStage(st).then(renderAll); renderAll(); }
 window.setStage = i => { st=i; lv=0; reviewShown=10; store.set('sstage',st); store.set('slevel',lv); go(); };
 window.setLevel = i => { lv=i; reviewShown=10; store.set('slevel',lv); go(); };
-window.setMonth = m => { mon=m; day=Math.min(day, MD[m-1] + (m===2 && new Date(now.getFullYear(),1,29).getMonth()===1 ? 1:0)); reviewShown=10; renderAll(); };
-window.setDay = d => { day=d; reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
-btnToday.onclick = () => { mon=now.getMonth()+1; day=now.getDate(); reviewShown=10; renderAll(); };
+window.setMonth = m => { mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+window.setDay = d => { day=d; monthAll=false; reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+btnToday.onclick = () => { mon=now.getMonth()+1; day=now.getDate(); monthAll=false; reviewShown=10; renderAll(); };
 btnMore.onclick = () => { reviewShown += 20; renderReview(); };
 
 // ---------- 패턴 목록 ----------
@@ -473,7 +529,7 @@ function patOpen(){
   patModal.classList.remove('hidden');
   setTimeout(() => { const el = patList.children[cur]; if (el) el.scrollIntoView({block:'center'}); }, 30);
 }
-window.patGo = i => { const [m,d] = idxToMD(i*7); mon = m; day = d; patModal.classList.add('hidden'); reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+window.patGo = i => { const [m,d] = idxToMD(i*7); mon = m; day = d; monthAll = false; patModal.classList.add('hidden'); reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
 btnPat.onclick = patOpen; patClose.onclick = () => patModal.classList.add('hidden');
 patModal.onclick = e => { if (e.target === patModal) patModal.classList.add('hidden'); };
 
