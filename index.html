@@ -30,11 +30,11 @@
   .wd:active, .wd.on { background:#ddd6fe; }
 </style>
 </head>
-<body class="flex flex-col items-center p-3 gap-3 text-slate-800">
+<body class="flex flex-col items-center px-2.5 pt-2 pb-3 gap-2 text-slate-800">
 
-<header class="w-full max-w-lg bg-white rounded-3xl shadow-md p-3 flex items-center justify-between gap-2 border-2 border-violet-100">
+<header class="w-full max-w-lg bg-white rounded-2xl shadow-md px-3 py-1.5 flex items-center justify-between gap-2 border-2 border-violet-100">
   <div class="flex items-center gap-2">
-    <span class="text-xl sm:text-2xl wob">💬</span>
+    <span class="text-lg sm:text-2xl wob">💬</span>
     <div>
       <h1 class="font-black text-sm sm:text-base text-violet-600 leading-tight whitespace-nowrap">매일 영문장</h1>
       <p class="hidden sm:block text-[10px] font-bold text-slate-400">하루 한 문장, 유치원부터 대학까지</p>
@@ -47,10 +47,10 @@
   </div>
 </header>
 
-<div class="w-full max-w-lg grid grid-cols-3 gap-2">
-  <button id="btnPat" class="py-2.5 rounded-2xl bg-indigo-500 border-b-4 border-indigo-700 text-white text-sm font-black bounce shadow whitespace-nowrap">📚 패턴 목록</button>
-  <button id="btnQuiz" class="py-2.5 rounded-2xl bg-rose-500 border-b-4 border-rose-700 text-white text-sm font-black bounce shadow whitespace-nowrap">📝 시험치기</button>
-  <button id="btnVoice" class="py-2.5 rounded-2xl bg-emerald-500 border-b-4 border-emerald-700 text-white text-sm font-black bounce shadow whitespace-nowrap">🔊 목소리</button>
+<div class="w-full max-w-lg grid grid-cols-3 gap-1.5">
+  <button id="btnPat" class="py-2 rounded-xl bg-indigo-500 border-b-[3px] border-indigo-700 text-white text-sm font-black bounce shadow whitespace-nowrap">📚 패턴 목록</button>
+  <button id="btnQuiz" class="py-2 rounded-xl bg-rose-500 border-b-[3px] border-rose-700 text-white text-sm font-black bounce shadow whitespace-nowrap">📝 시험치기</button>
+  <button id="btnVoice" class="py-2 rounded-xl bg-emerald-500 border-b-[3px] border-emerald-700 text-white text-sm font-black bounce shadow whitespace-nowrap">🔊 목소리</button>
 </div>
 
 <!-- 목소리 선택 창 -->
@@ -95,16 +95,16 @@
 </div>
 
 <nav id="stageTabs" class="w-full max-w-lg grid grid-cols-5 gap-1.5"></nav>
-<div id="levelTabs" class="w-full max-w-lg flex gap-1.5 overflow-x-auto noscroll px-0.5 py-0.5"></div>
+<div class="w-full max-w-lg flex items-center gap-2"><div id="levelTabs" class="flex gap-1.5 overflow-x-auto noscroll px-0.5 py-0.5 shrink-0 max-w-[60%]"></div>
 
-<div class="w-full max-w-lg bg-white/80 rounded-2xl px-4 py-2.5 flex items-center gap-3 border border-white">
-  <span class="text-xs font-black text-slate-500 whitespace-nowrap" id="progLabel">외운 문장</span>
-  <div class="flex-1 h-3 bg-slate-100 rounded-full overflow-hidden"><div id="progBar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full" style="width:0%"></div></div>
-  <span class="text-xs font-black text-emerald-600 whitespace-nowrap" id="progNum">0 / 0</span>
-</div>
+<div class="flex-1 min-w-0 bg-white/80 rounded-full px-3 py-1.5 flex items-center gap-2 border border-white">
+  <span class="hidden" id="progLabel">외운 문장</span>
+  <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div id="progBar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full" style="width:0%"></div></div>
+  <span class="text-[11px] font-black text-emerald-600 whitespace-nowrap" id="progNum">0 / 0</span>
+</div></div>
 
 <!-- 오늘의 문장 -->
-<main class="w-full max-w-lg bg-white rounded-[2rem] shadow-xl p-5 border-4 border-amber-200 flex flex-col gap-4">
+<main class="w-full max-w-lg bg-white rounded-[1.75rem] shadow-xl p-3.5 border-4 border-amber-200 flex flex-col gap-2.5">
   <div class="flex items-center justify-between">
     <div>
       <div id="dateLabel" class="font-black text-lg text-slate-800">1월 1일</div>
@@ -112,7 +112,7 @@
     </div>
     <span id="badge" class="text-[11px] font-black text-white bg-rose-400 px-3 py-1 rounded-full">오늘의 문장</span>
   </div>
-  <div id="cards" class="flex flex-col gap-3"></div>
+  <div id="cards" class="flex flex-col gap-2.5"></div>
 </main>
 
 <!-- 이번 주 문장 -->
@@ -394,8 +394,8 @@ function wordSpans(text, big){
   return text.split(' ').map(w => /[a-z]/i.test(w) ? `<span class="wd" onclick="sayWord('${esc(w).replace(/'/g,"\\'")}');this.classList.add('on');setTimeout(()=>this.classList.remove('on'),300)">${esc(w)}</span>` : esc(w)).join(' ');
 }
 function renderStages(){
-  stageTabs.innerHTML = STAGES.map((s,i)=>`<button onclick="setStage(${i})" class="py-2 rounded-2xl text-xs font-black bounce flex flex-col items-center ${i===st?s.color+' text-white shadow-md':'bg-white text-slate-500 border border-slate-200'}"><span class="text-lg leading-none">${s.emoji}</span>${s.name}</button>`).join('');
-  levelTabs.innerHTML = STAGES[st].levels.map((l,i)=>`<button onclick="setLevel(${i})" class="px-3.5 py-1.5 rounded-full text-xs font-black whitespace-nowrap bounce ${i===lv?'bg-slate-800 text-white':'bg-white text-slate-500 border border-slate-200'}">${l}</button>`).join('');
+  stageTabs.innerHTML = STAGES.map((s,i)=>`<button onclick="setStage(${i})" class="py-1.5 rounded-xl text-xs font-black bounce flex items-center justify-center gap-0.5 whitespace-nowrap ${i===st?s.color+' text-white shadow-md':'bg-white text-slate-500 border border-slate-200'}"><span class="text-sm leading-none">${s.emoji}</span>${s.name}</button>`).join('');
+  levelTabs.innerHTML = STAGES[st].levels.map((l,i)=>`<button onclick="setLevel(${i})" class="px-3 py-1 rounded-full text-xs font-black whitespace-nowrap bounce ${i===lv?'bg-slate-800 text-white':'bg-white text-slate-500 border border-slate-200'}">${l}</button>`).join('');
 }
 function renderProgress(){
   const s = STAGES[st]; let n = 0;
@@ -428,16 +428,16 @@ function renderCard(){
     ${W ? `<div class="rounded-2xl bg-violet-50 border border-violet-100 px-3 py-2 flex items-center gap-2">
       <span class="text-[10px] font-black text-white bg-violet-500 px-2 py-0.5 rounded-full shrink-0">${Math.floor(d/7)+1}주 패턴</span>
       <span class="eng font-bold text-violet-700 text-sm">${esc(W[0])}</span><span class="text-[11px] font-bold text-violet-400 truncate">${esc(W[1])}</span></div>` : ''}
-    <div data-card class="pop rounded-3xl ${done?'bg-slate-50 border-slate-200':'bg-gradient-to-b from-amber-50 to-white border-amber-100'} border-2 p-4 flex flex-col items-center gap-3">
-      <div class="text-7xl leading-none wob">${S[2]||'💬'}</div>
+    <div data-card class="pop rounded-3xl ${done?'bg-slate-50 border-slate-200':'bg-gradient-to-b from-amber-50 to-white border-amber-100'} border-2 p-3.5 flex flex-col items-center gap-2.5">
+      <div class="text-6xl leading-none wob">${S[2]||'💬'}</div>
       <div class="eng text-2xl sm:text-3xl font-semibold text-slate-700 text-center leading-snug">${wordSpans(S[0])}</div>
       <div class="text-base font-black text-slate-600 text-center leading-snug">${esc(S[1])}</div>
       <div class="text-[10px] font-bold text-slate-300 -mt-1">단어를 누르면 그 단어만 읽어 줘요</div>
       <div class="grid grid-cols-2 gap-2 w-full">
-        <button onclick="saySent(${st},${lv},${d})" class="py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-black bounce shadow">🔊 문장 듣기</button>
-        <button onclick="saySent(${st},${lv},${d},1)" class="py-3 rounded-2xl bg-sky-100 text-sky-600 font-black bounce">🐢 천천히</button>
+        <button onclick="saySent(${st},${lv},${d})" class="py-2.5 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-black bounce shadow">🔊 문장 듣기</button>
+        <button onclick="saySent(${st},${lv},${d},1)" class="py-2.5 rounded-2xl bg-sky-100 text-sky-600 font-black bounce">🐢 천천히</button>
       </div>
-      <button onclick="toggleMemo(${st},${lv},${d},this)" class="w-full py-3 rounded-2xl ${done?'bg-slate-200 text-slate-500':'bg-gradient-to-r from-emerald-400 to-teal-500 text-white shadow'} font-black bounce">${done?'↩️ 다시 외우기':'✅ 외웠어요'}</button>
+      <button onclick="toggleMemo(${st},${lv},${d},this)" class="w-full py-2.5 rounded-2xl ${done?'bg-slate-200 text-slate-500':'bg-gradient-to-r from-emerald-400 to-teal-500 text-white shadow'} font-black bounce">${done?'↩️ 다시 외우기':'✅ 외웠어요'}</button>
     </div>`;
 }
 function renderWeek(){
