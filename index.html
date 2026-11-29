@@ -178,7 +178,6 @@
   <div class="w-full max-w-lg bg-white rounded-3xl shadow-md p-3 flex items-center justify-between border-2 border-indigo-100">
     <div class="flex items-center gap-2"><span class="text-2xl wob">📖</span><h1 class="font-black text-base text-indigo-600">영한사전</h1></div>
     <div class="flex items-center gap-1.5">
-      <button id="dVoice" class="px-3 py-1.5 rounded-2xl bg-emerald-100 text-emerald-700 text-xs font-black bounce whitespace-nowrap">🔊 목소리</button>
       <button id="dClose" class="px-3 py-1.5 rounded-2xl bg-slate-100 text-slate-500 text-xs font-black bounce">✖ 닫기</button>
     </div>
   </div>
@@ -202,7 +201,6 @@
   <div class="w-full max-w-lg bg-white rounded-3xl shadow-md p-3 flex items-center justify-between border-2 border-rose-100">
     <div class="flex items-center gap-2"><span class="text-2xl wob">📝</span><h1 class="font-black text-base text-rose-500">시험치기</h1></div>
     <div class="flex items-center gap-1.5">
-      <button id="qVoice" class="px-3 py-1.5 rounded-2xl bg-emerald-100 text-emerald-700 text-xs font-black bounce whitespace-nowrap">🔊 목소리</button>
       <button id="qClose" class="px-3 py-1.5 rounded-2xl bg-slate-100 text-slate-500 text-xs font-black bounce">✖ 닫기</button>
     </div>
   </div>
@@ -252,7 +250,11 @@
       <div id="qSlots" class="w-full"></div>
       <div id="qMsg" class="min-h-[1.5rem] text-sm font-black text-center"></div>
       <div class="flex gap-2 w-full">
-        <button id="qSay" class="flex-1 py-2.5 rounded-2xl bg-sky-100 text-sky-600 font-black text-sm bounce">🔊 듣기</button>
+        <div id="qSay" class="flex-[2] flex gap-1">
+          <button onclick="qAs('gf')" class="flex-1 py-1.5 rounded-2xl bg-pink-100 text-pink-600 font-black bounce flex flex-col items-center leading-tight"><span class="text-xl">👩‍🏫</span><span class="text-[9px]">Kore</span></button>
+          <button onclick="qAs('g')" class="flex-1 py-1.5 rounded-2xl bg-sky-100 text-sky-600 font-black bounce flex flex-col items-center leading-tight"><span class="text-xl">👨‍🏫</span><span class="text-[9px]">Charon</span></button>
+          <button onclick="qAs('tts')" class="flex-1 py-1.5 rounded-2xl bg-amber-100 text-amber-700 font-black bounce flex flex-col items-center leading-tight"><span class="text-xl">🧑</span><span class="text-[9px]">폰</span></button>
+        </div>
         <button id="qHint" class="flex-1 py-2.5 rounded-2xl bg-amber-100 text-amber-700 font-black text-sm bounce">💡 힌트</button>
       </div>
     </div>
@@ -284,7 +286,7 @@ let memo = loadMemo();
 let st = Math.min(store.get('sstage', 0), STAGES.length-1), lv = store.get('slevel', 0);
 if (lv >= STAGES[st].levels.length) lv = 0;
 let mon = now.getMonth()+1, day = now.getDate();
-let reviewShown = 10;
+let reviewShown = 5;
 let monthAll = false;   // 월 버튼을 누르면 그 달 전체 보기
 const loading = {};
 
@@ -381,6 +383,13 @@ window.saySent = saySent; window.sayWord = sayWord;
 // 문장 카드의 3명 목소리 버튼 (Kore · Charon · 폰 기본) + 🐢 천천히 스위치
 let slowOn = store.get('sslow', false);
 window.toggleSlow = () => { slowOn = !slowOn; store.set('sslow', slowOn); renderCard(); toast(slowOn ? '🐢 천천히 읽어 줄게요' : '🐇 보통 빠르기로 읽어 줄게요'); };
+// 단어 하나를 고른 사람 목소리로 (없으면 Maya → 폰 목소리)
+window.wordAs = (w, who) => {
+  w = String(w).toLowerCase(); const k = w.replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,''); if (!k) return;
+  const tts = () => speak(w, slowOn ? 0.55 : 0.85), rate = slowOn ? 0.7 : 1;
+  if (who === 'tts') { stopAudio(); return tts(); }
+  playFile(VOICE_HOST + (who === 'gf' ? 'voice_gf' : 'voice_g') + '/' + k + '.mp3', rate, () => playFile(VOICE_HOST + 'voice/' + k + '.mp3', rate, tts));
+};
 window.sayAs = (si,l,d,who) => {
   const s = sentOf(si,l,d); if (!s) return;
   const tts = () => speak(s[0], slowOn ? 0.55 : 0.85);
@@ -400,7 +409,7 @@ function voiceRender(){
 function voiceTry(id){ const s = sentOf(st,lv,dayIndex(mon,day)); const old = voicePick; voicePick = id; if (s) saySent(st,lv,dayIndex(mon,day)); else speak('Nice to meet you!'); voicePick = old; }
 function voiceOpen(){ voiceRender(); voiceModal.classList.remove('hidden'); }
 function voiceCloseFn(){ voiceModal.classList.add('hidden'); }
-btnVoice.onclick = voiceOpen; qVoice.onclick = voiceOpen; voiceClose.onclick = voiceCloseFn;
+btnVoice.onclick = voiceOpen; voiceClose.onclick = voiceCloseFn;
 voiceOk.onclick = () => { voiceCloseFn(); const v = VOICES.find(x => x.id === sentPick()); toast(`${v.icon} ${v.name}로 읽어요`); };
 voiceModal.onclick = e => { if (e.target === voiceModal) voiceCloseFn(); };
 voiceList.onclick = e => {
@@ -419,7 +428,7 @@ voiceList.onclick = e => {
 function goNext(d){
   for (let j=d+1; j<365; j++) {
     if (sentOf(st,lv,j) && !memo.has(sid(st,lv,j))) {
-      const [m,dd] = idxToMD(j); mon = m; day = dd; reviewShown = 10; renderAll();
+      const [m,dd] = idxToMD(j); mon = m; day = dd; reviewShown = 5; renderAll();
       window.scrollTo({top:0,behavior:'smooth'});
       toast(`✔️ 익혔어요! 다음은 ${m}월 ${dd}일 문장`); return true;
     }
@@ -569,18 +578,34 @@ window.monthQuiz = () => {
   qBegin(shuffle(list), `${STAGES[st].name} ${STAGES[st].levels[lv]} · ${mon}월`);
 };
 function renderAll(){ renderStages(); renderProgress(); renderMonths(); renderCard(); renderWeek(); renderReview(); }
-function go(){ loadStage(st).then(renderAll); renderAll(); }
-window.setStage = i => { st=i; lv=0; reviewShown=10; store.set('sstage',st); store.set('slevel',lv); go(); };
-window.setLevel = i => { lv=i; reviewShown=10; store.set('slevel',lv); go(); };
+function go(){ loadStage(st).then(() => { if (autoToday) { autoToday = false; goToday(); } else renderAll(); }); renderAll(); }
+window.setStage = i => { st=i; lv=0; reviewShown=5; store.set('sstage',st); store.set('slevel',lv); go(); };
+window.setLevel = i => { lv=i; reviewShown=5; store.set('slevel',lv); go(); };
 window.setMonth = m => {
   if (m!==mon) {   // 이번 달이면 오늘, 다른 달이면 그 달에서 아직 안 익힌 첫날
     if (m===now.getMonth()+1) day = now.getDate();
     else { const a = dayIndex(m,1); day = 1; for (let j=a; j<a+MD[m-1]; j++) if (sentOf(st,lv,j) && !memo.has(sid(st,lv,j))) { day = j-a+1; break; } }
   }
-  mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
-window.setDay = d => { day=d; monthAll=false; reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
-btnToday.onclick = () => { mon=now.getMonth()+1; day=now.getDate(); monthAll=false; reviewShown=10; renderAll(); };
-btnMore.onclick = () => { reviewShown += 20; renderReview(); };
+  mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=5; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+window.setDay = d => { day=d; monthAll=false; reviewShown=5; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+// 오늘 버튼 (앱을 처음 열 때도): 오늘 것을 이미 익혔으면 → 그 전에 안 익힌 날 → 그것도 없으면 다음에 안 익힌 날
+let autoToday = true;
+function goToday(){
+  const need = (i => !!sentOf(st,lv,i) && !memo.has(sid(st,lv,i)));
+  const t = dayIndex(now.getMonth()+1, now.getDate());
+  let j = t;
+  if (!need(t)) {
+    j = -1;
+    for (let i=t-1; i>=0; i--) if (need(i)) { j = i; break; }
+    if (j < 0) for (let i=t+1; i<365; i++) if (need(i)) { j = i; break; }
+    if (j < 0) j = t;
+  }
+  const [m,d] = idxToMD(j); mon = m; day = d; monthAll = false; reviewShown = 5; renderAll();
+  window.scrollTo({top:0,behavior:'smooth'});
+  if (j !== t) toast(j < t ? `오늘 문장은 익혔어요 👍 ${m}월 ${d}일 문장을 익혀 봐요` : `지난 문장까지 다 익혔어요 🎉 ${m}월 ${d}일 문장이에요`);
+}
+btnToday.onclick = () => { autoToday = false; goToday(); };
+btnMore.onclick = () => { reviewShown += 10; renderReview(); };
 
 // ---------- 패턴 목록 ----------
 function patOpen(){
@@ -598,7 +623,7 @@ function patOpen(){
   patModal.classList.remove('hidden');
   setTimeout(() => { const el = patList.children[cur]; if (el) el.scrollIntoView({block:'center'}); }, 30);
 }
-window.patGo = i => { const [m,d] = idxToMD(i*7); mon = m; day = d; monthAll = false; patModal.classList.add('hidden'); reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+window.patGo = i => { const [m,d] = idxToMD(i*7); mon = m; day = d; monthAll = false; patModal.classList.add('hidden'); reviewShown=5; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
 btnPat.onclick = patOpen; patClose.onclick = () => patModal.classList.add('hidden');
 patModal.onclick = e => { if (e.target === patModal) patModal.classList.add('hidden'); };
 
@@ -987,7 +1012,7 @@ btnQuiz.onclick = qOpen;
 qClose.onclick = qCloseAll;
 qStart.onclick = () => qStartFrom(false);
 qWrongBtn.onclick = () => qStartFrom(true);
-qSay.onclick = () => QZ && qSayCur();
+window.qAs = who => { if (!QZ) return; const it = qCur(); sayAs(it.si, it.l, it.d, who); };
 qHint.onclick = qHintFn;
 qQuit.onclick = async () => {
   if (!QZ) return;
@@ -1068,7 +1093,12 @@ function dictCardHTML(r){
     <div class="eng text-3xl font-bold text-slate-700 tracking-wide text-center">${w[0]}</div>
     ${mean}
     <div class="flex flex-wrap justify-center gap-1">${tiles(w[0])}</div>
-    <button onclick="sayWord('${W}')" class="w-full py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-black bounce shadow">🔊 단어 읽기</button>
+    <div class="w-full flex gap-1.5">
+      <button onclick="wordAs('${W}','gf')" class="flex-1 py-2 rounded-2xl bg-gradient-to-b from-pink-400 to-rose-500 text-white font-black bounce shadow flex flex-col items-center leading-tight"><span class="text-2xl">👩‍🏫</span><span class="text-[11px]">Kore</span></button>
+      <button onclick="wordAs('${W}','g')" class="flex-1 py-2 rounded-2xl bg-gradient-to-b from-sky-400 to-indigo-500 text-white font-black bounce shadow flex flex-col items-center leading-tight"><span class="text-2xl">👨‍🏫</span><span class="text-[11px]">Charon</span></button>
+      <button onclick="wordAs('${W}','tts')" class="flex-1 py-2 rounded-2xl bg-gradient-to-b from-amber-300 to-orange-400 text-white font-black bounce shadow flex flex-col items-center leading-tight"><span class="text-2xl">🧑</span><span class="text-[11px]">폰 목소리</span></button>
+      <button onclick="toggleSlow();dShow(D.cur)" class="w-14 py-2 rounded-2xl font-black bounce flex flex-col items-center leading-tight ${slowOn?'bg-emerald-500 text-white shadow':'bg-slate-100 text-slate-400'}"><span class="text-2xl">🐢</span><span class="text-[11px]">${slowOn?'천천히':'보통'}</span></button>
+    </div>
   </div>`;
 }
 function dShow(r){ D.cur = r; dCard.innerHTML = r ? dictCardHTML(r) : ''; if (r) dict.scrollTo({top:0, behavior:'smooth'}); }
@@ -1116,7 +1146,6 @@ async function dDoSearch(){
 function dOpen(){ dict.classList.remove('hidden'); document.body.style.overflow='hidden'; dRenderLetters(); if (!D.letter && !D.cur) dLetter('A'); }
 btnDict.onclick = dOpen;
 dClose.onclick = () => { stopAudio(); dict.classList.add('hidden'); document.body.style.overflow=''; };
-dVoice.onclick = () => btnVoice.click();
 dGo.onclick = dDoSearch;
 dSearch.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); dSearch.blur(); dDoSearch(); } };
 let dTimer; dSearch.oninput = () => { clearTimeout(dTimer); dTimer = setTimeout(() => { if (dSearch.value.trim().length >= 2) dDoSearch(); }, 350); };
