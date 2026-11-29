@@ -593,21 +593,27 @@ window.setMonth = m => {
   }
   mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=5; renderAll(); topScroll(); };
 window.setDay = d => { day=d; monthAll=false; reviewShown=5; renderAll(); topScroll(); };
-// 오늘 버튼 (앱을 처음 열 때도): 오늘 것을 이미 익혔으면 → 그 전에 안 익힌 날 → 그것도 없으면 다음에 안 익힌 날
+// 오늘 버튼 (앱을 처음 열 때도): 오늘 문장을 아직 안 익혔으면 → 오늘
+// 이미 익혔으면 → 유치원 4~5살 1월 1일부터 차례로 찾아서 가장 처음 안 익힌 날
 let autoToday = true;
-function goToday(){
-  const need = (i => !!sentOf(st,lv,i) && !memo.has(sid(st,lv,i)));
+const needS = (si,l,i) => { const D = data(si); return !!(D && D.s[l*365+i]) && !memo.has(sid(si,l,i)); };
+async function goToday(){
   const t = dayIndex(now.getMonth()+1, now.getDate());
-  let j = t;
-  if (!need(t)) {
-    j = -1;
-    for (let i=t-1; i>=0; i--) if (need(i)) { j = i; break; }
-    if (j < 0) for (let i=t+1; i<365; i++) if (need(i)) { j = i; break; }
-    if (j < 0) j = t;
+  await loadStage(st);
+  let tgt = [st, lv, t];
+  if (!needS(st, lv, t)) {
+    tgt = null;
+    for (let si=0; si<STAGES.length && !tgt; si++) {
+      await loadStage(si);
+      for (let l=0; l<STAGES[si].levels.length && !tgt; l++) for (let i=0; i<365; i++) if (needS(si,l,i)) { tgt = [si,l,i]; break; }
+    }
+    if (!tgt) { tgt = [st, lv, t]; toast('🏆 모든 문장을 다 익혔어요!'); }
   }
-  const [m,d] = idxToMD(j); mon = m; day = d; monthAll = false; reviewShown = 5; renderAll();
+  const moved = tgt[0] !== st || tgt[1] !== lv || tgt[2] !== t;
+  st = tgt[0]; lv = tgt[1]; store.set('sstage', st); store.set('slevel', lv);
+  const [m,d] = idxToMD(tgt[2]); mon = m; day = d; monthAll = false; reviewShown = 5; renderAll();
   topScroll();
-  if (j !== t) toast(j < t ? `오늘 문장은 익혔어요 👍 ${m}월 ${d}일 문장을 익혀 봐요` : `지난 문장까지 다 익혔어요 🎉 ${m}월 ${d}일 문장이에요`);
+  if (moved) toast(`오늘 문장은 익혔어요 👍 ${STAGES[st].name} ${STAGES[st].levels[lv]} ${m}월 ${d}일 문장을 익혀 봐요`);
 }
 btnToday.onclick = () => { autoToday = false; goToday(); };
 btnMore.onclick = () => { reviewShown += 10; renderReview(); };
