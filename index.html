@@ -74,7 +74,7 @@
     <h2 id="lmTitle" class="text-center font-black text-lg text-violet-600 mb-1">로그인</h2>
     <p class="text-center text-[10px] font-bold text-slate-400 mb-3">매일 영단어와 같은 아이디로 쓸 수 있어요</p>
     <label class="block text-xs font-black text-slate-500 mb-1">별명</label>
-    <input id="lmNick" type="text" lang="ko" inputmode="text" maxlength="12" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" class="w-full mb-3 px-3 py-2.5 rounded-2xl border-2 border-violet-100 focus:border-violet-400 outline-none font-bold" placeholder="한글·영어·숫자 2~12자">
+    <input id="lmNick" type="text" lang="ko" class="w-full mb-3 px-3 py-2.5 rounded-2xl border-2 border-violet-100 focus:border-violet-400 outline-none font-bold" placeholder="한글·영어·숫자 2~12자">
     <label class="block text-xs font-black text-slate-500 mb-1">비밀번호</label>
     <input id="lmPw" type="password" maxlength="32" autocomplete="current-password" class="w-full mb-2 px-3 py-2.5 rounded-2xl border-2 border-violet-100 focus:border-violet-400 outline-none font-bold" placeholder="영어·숫자 4자 이상">
     <p id="lmMsg" class="min-h-[18px] text-xs font-bold text-rose-500 mb-2"></p>
@@ -683,7 +683,7 @@ function logout(expired){
 let signup = false;
 function setMode(){ lmTitle.textContent = signup ? '가입하기' : '로그인'; lmGo.textContent = signup ? '가입하고 시작!' : '로그인';
   lmSwitch.textContent = signup ? '이미 있어요! 로그인하기' : '처음이에요! 가입하기'; lmMsg.textContent=''; }
-function openLogin(msg, info){ signup=false; setMode(); lmMsg.textContent = msg||''; lmMsg.className = 'min-h-[18px] text-xs font-bold mb-2 ' + (info ? 'text-violet-500' : 'text-rose-500'); loginModal.classList.remove('hidden'); setTimeout(()=>lmNick.focus(),50); }
+function openLogin(msg, info){ signup=false; setMode(); lmMsg.textContent = msg||''; lmMsg.className = 'min-h-[18px] text-xs font-bold mb-2 ' + (info ? 'text-violet-500' : 'text-rose-500'); loginModal.classList.remove('hidden'); }
 window.openLogin = openLogin;
 btnUser.onclick = async () => {
   if (!auth) return openLogin();
