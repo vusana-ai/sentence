@@ -268,6 +268,9 @@
 </div>
 
 <script>
+// 입력칸에 글을 쓰는 중에는 화면을 움직이지 않아요 (한글 조합이 끊기지 않게)
+const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA'); };
+const topScroll = () => { if (!typing()) window.scrollTo({top:0,behavior:'smooth'}); };
 // 단계 구성 (매일 영단어와 같은 단계 id: k e m h u)
 const STAGES = [
   { id:'k', name:'유치원', emoji:'🧸', levels:['4~5살','6~7살'], color:'bg-pink-400', qt:['listen'] },
@@ -431,7 +434,7 @@ function goNext(d){
   for (let j=d+1; j<365; j++) {
     if (sentOf(st,lv,j) && !memo.has(sid(st,lv,j))) {
       const [m,dd] = idxToMD(j); mon = m; day = dd; reviewShown = 5; renderAll();
-      window.scrollTo({top:0,behavior:'smooth'});
+      topScroll();
       toast(`✔️ 익혔어요! 다음은 ${m}월 ${dd}일 문장`); return true;
     }
   }
@@ -562,7 +565,7 @@ function renderMonthList(){
     <button onclick="monthQuiz()" class="mt-1 py-3 rounded-2xl bg-rose-500 text-white font-black shadow bounce">📝 ${mon}월 문장 시험 (${n}문제)</button>`;
 }
 window.toggleShowDone = () => { showDoneM = !showDoneM; store.set('sshowDone', showDoneM); renderWeek(); };
-window.pickDay = d => { day = d; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+window.pickDay = d => { day = d; renderAll(); topScroll(); };
 window.monthMemo = (i, el) => {
   if (!auth) return openLogin('로그인하면 익힌 문장을 저장할 수 있어요 😊', true);
   const k = sid(st,lv,i), on = !memo.has(k);
@@ -588,8 +591,8 @@ window.setMonth = m => {
     if (m===now.getMonth()+1) day = now.getDate();
     else { const a = dayIndex(m,1); day = 1; for (let j=a; j<a+MD[m-1]; j++) if (sentOf(st,lv,j) && !memo.has(sid(st,lv,j))) { day = j-a+1; break; } }
   }
-  mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=5; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
-window.setDay = d => { day=d; monthAll=false; reviewShown=5; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+  mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=5; renderAll(); topScroll(); };
+window.setDay = d => { day=d; monthAll=false; reviewShown=5; renderAll(); topScroll(); };
 // 오늘 버튼 (앱을 처음 열 때도): 오늘 것을 이미 익혔으면 → 그 전에 안 익힌 날 → 그것도 없으면 다음에 안 익힌 날
 let autoToday = true;
 function goToday(){
@@ -603,7 +606,7 @@ function goToday(){
     if (j < 0) j = t;
   }
   const [m,d] = idxToMD(j); mon = m; day = d; monthAll = false; reviewShown = 5; renderAll();
-  window.scrollTo({top:0,behavior:'smooth'});
+  topScroll();
   if (j !== t) toast(j < t ? `오늘 문장은 익혔어요 👍 ${m}월 ${d}일 문장을 익혀 봐요` : `지난 문장까지 다 익혔어요 🎉 ${m}월 ${d}일 문장이에요`);
 }
 btnToday.onclick = () => { autoToday = false; goToday(); };
@@ -625,7 +628,7 @@ function patOpen(){
   patModal.classList.remove('hidden');
   setTimeout(() => { const el = patList.children[cur]; if (el) el.scrollIntoView({block:'center'}); }, 30);
 }
-window.patGo = i => { const [m,d] = idxToMD(i*7); mon = m; day = d; monthAll = false; patModal.classList.add('hidden'); reviewShown=5; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+window.patGo = i => { const [m,d] = idxToMD(i*7); mon = m; day = d; monthAll = false; patModal.classList.add('hidden'); reviewShown=5; renderAll(); topScroll(); };
 btnPat.onclick = patOpen; patClose.onclick = () => patModal.classList.add('hidden');
 patModal.onclick = e => { if (e.target === patModal) patModal.classList.add('hidden'); };
 
@@ -685,7 +688,7 @@ function logout(expired){
 let signup = false;
 function setMode(){ lmTitle.textContent = signup ? '가입하기' : '로그인'; lmGo.textContent = signup ? '가입하고 시작!' : '로그인';
   lmSwitch.textContent = signup ? '이미 있어요! 로그인하기' : '처음이에요! 가입하기'; lmMsg.textContent=''; }
-function openLogin(msg, info){ signup=false; setMode(); lmMsg.textContent = msg||''; lmMsg.className = 'min-h-[18px] text-xs font-bold mb-2 ' + (info ? 'text-violet-500' : 'text-rose-500'); loginModal.classList.remove('hidden'); setTimeout(()=>lmNick.focus(),50); }
+function openLogin(msg, info){ signup=false; setMode(); lmMsg.textContent = msg||''; lmMsg.className = 'min-h-[18px] text-xs font-bold mb-2 ' + (info ? 'text-violet-500' : 'text-rose-500'); loginModal.classList.remove('hidden'); }
 window.openLogin = openLogin;
 btnUser.onclick = async () => {
   if (!auth) return openLogin();
