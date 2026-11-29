@@ -434,13 +434,12 @@ function renderMonths(){
   const y = now.getFullYear(), first = new Date(y,mon-1,1).getDay(), dim = new Date(y,mon,0).getDate();
   let h=''; for(let i=0;i<first;i++) h+='<div></div>';
   for(let d=1; d<=dim; d++){
-    const isToday = (mon===now.getMonth()+1 && d===now.getDate()), sel = !monthAll && d===day, done = memo.has(sid(st,lv,dayIndex(mon,d)));
+    const isToday = (mon===now.getMonth()+1 && d===now.getDate()), sel = d===day, done = memo.has(sid(st,lv,dayIndex(mon,d)));
     h += `<button onclick="setDay(${d})" class="aspect-square rounded-xl text-xs font-black bounce relative ${sel?'bg-amber-400 text-white shadow':monthAll?(done?'bg-amber-100 text-emerald-600 border-2 border-amber-300':'bg-amber-100 text-amber-700 border-2 border-amber-300'):done?'bg-emerald-50 text-emerald-600 border border-emerald-200':isToday?'bg-amber-50 text-amber-600 border-2 border-amber-300':'bg-slate-50 text-slate-600'}">${d}${isToday?'<span class="absolute -top-1 -right-1 text-[9px]">⭐</span>':''}${done?'<span class="absolute bottom-0 right-0.5 text-[8px]">✅</span>':''}</button>`;
   }
   dayGrid.innerHTML = h;
 }
 function renderCard(){
-  if (monthAll) return renderMonthList();
   const s = STAGES[st], d = dayIndex(mon,day), S = sentOf(st,lv,d), W = weekOf(st,lv,d);
   const isToday = (mon===now.getMonth()+1 && day===now.getDate());
   dateLabel.textContent = `${mon}월 ${day}일`;
@@ -466,27 +465,13 @@ function renderCard(){
     </div>`;
 }
 function renderWeek(){
-  if (monthAll) { weekBox.classList.add('hidden'); return; }
+  if (monthAll) { weekBox.classList.remove('hidden'); return renderMonthList(); }
   const d = dayIndex(mon,day), w = Math.floor(d/7), W = weekOf(st,lv,d);
   if (!W) { weekBox.classList.add('hidden'); return; }
   weekBox.classList.remove('hidden');
-  const a = w*7, b = Math.min(a+7, 365), rows = [];
-  for (let i=a; i<b; i++) {
-    const S = sentOf(st,lv,i); if (!S) continue;
-    const open = i <= d, done = memo.has(sid(st,lv,i));
-    rows.push(open ? `<div class="flex items-center gap-2 p-2 rounded-2xl ${i===d?'bg-amber-50 border border-amber-200':'bg-slate-50 border border-slate-100'}">
-      <span class="text-xl w-7 text-center">${S[2]||'💬'}</span>
-      <div class="flex-1 min-w-0"><div class="eng font-semibold text-slate-700 leading-tight">${esc(S[0])}</div><div class="text-[11px] font-bold text-slate-500 truncate">${esc(S[1])}</div></div>
-      ${done?'<span class="text-xs">✅</span>':''}
-      <button onclick="saySent(${st},${lv},${i})" class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 bounce shrink-0">🔊</button></div>`
-      : `<div class="flex items-center gap-2 p-2 rounded-2xl bg-slate-50/60 border border-dashed border-slate-200 text-[11px] font-bold text-slate-300"><span class="w-7 text-center">🔒</span>${mdOf(i)} 에 열려요</div>`);
-  }
-  const last = d === b-1;
+  const a = w*7, b = Math.min(a+7, 365), last = d === b-1;
   weekBox.innerHTML = `
-    <div class="flex items-center justify-between"><h2 class="font-black text-sm text-violet-600">🗓️ ${w+1}주차 문장 <span class="eng text-violet-400">· ${esc(W[0])}</span></h2>
-    <span class="text-[11px] font-black text-violet-500">${Math.min(d-a+1,b-a)} / ${b-a}</span></div>
     ${last ? `<div class="rounded-2xl bg-amber-100 text-amber-700 text-xs font-black px-3 py-2">🎉 이번 주 마지막 날! 이번 주 문장을 시험으로 복습해 봐요</div>` : ''}
-    ${rows.join('')}
     <button onclick="weekQuiz(${a},${d})" class="py-2.5 rounded-2xl ${last?'bg-rose-500 text-white shadow':'bg-rose-50 text-rose-500'} text-sm font-black bounce">📝 이번 주 문장 시험 (${d-a+1}문제)</button>`;
 }
 function renderReview(){
@@ -507,28 +492,31 @@ function renderReview(){
 }
 
 // ---------- 한 달 전체 보기 ----------
+let showDoneM = store.get('sshowDone', false);   // 한 달 보기에서 외운 문장도 보기
 function renderMonthList(){
   const s = STAGES[st], a = dayIndex(mon,1), n = MD[mon-1];
-  dateLabel.textContent = `${mon}월 전체`;
-  dayLabel.textContent = `${s.name} ${s.levels[lv]} · ${n}문장 (날짜를 누르면 그날만)`;
-  badge.textContent = '이 달 전체';
-  badge.className = 'text-[11px] font-black text-white px-3 py-1 rounded-full bg-indigo-400 whitespace-nowrap shrink-0';
-  if (!data(st)) { cards.innerHTML = `<div class="text-center py-10 text-sm font-bold text-slate-400">문장을 불러오는 중...</div>`; return; }
+  if (!data(st)) { weekBox.innerHTML = `<div class="text-center py-6 text-sm font-bold text-slate-400">문장을 불러오는 중...</div>`; return; }
   let done = 0, rows = '', lastW = -1;
   for (let i=a; i<a+n; i++) {
     const S = sentOf(st,lv,i); if (!S) continue;
     const k = memo.has(sid(st,lv,i)); if (k) done++;
+    if (k && !showDoneM) continue;
     const w = Math.floor(i/7), W = weekOf(st,lv,i);
     if (w !== lastW && W) { lastW = w; rows += `<div class="flex items-center gap-2 mt-1"><span class="text-[10px] font-black text-white bg-violet-500 px-2 py-0.5 rounded-full shrink-0">${w+1}주</span><span class="eng font-bold text-violet-700 text-xs truncate">${esc(W[0])}</span><span class="text-[10px] font-bold text-violet-400 truncate">${esc(W[1])}</span></div>`; }
-    const isToday = (mon===now.getMonth()+1 && i-a+1===now.getDate());
-    rows += `<div class="flex items-center gap-2 p-2 rounded-2xl ${isToday?'bg-amber-50 border-2 border-amber-300':k?'bg-emerald-50/60 border border-emerald-100':'bg-slate-50 border border-slate-100'}">
-      <button onclick="setDay(${i-a+1})" class="w-9 shrink-0 text-center bounce"><div class="text-[10px] font-black ${isToday?'text-rose-500':'text-slate-400'}">${mon}/${i-a+1}</div><div class="text-lg leading-none">${S[2]||'💬'}</div></button>
-      <div class="flex-1 min-w-0" onclick="setDay(${i-a+1})"><div class="eng font-semibold text-slate-700 leading-tight">${esc(S[0])}</div><div class="text-[11px] font-bold text-slate-500 truncate">${esc(S[1])}</div></div>
+    const dd = i-a+1, isToday = (mon===now.getMonth()+1 && dd===now.getDate()), sel = dd===day;
+    rows += `<div data-card class="flex items-center gap-2 p-2 rounded-2xl ${sel?'bg-amber-50 border-2 border-amber-300':k?'bg-emerald-50/60 border border-emerald-100':'bg-slate-50 border border-slate-100'}">
+      <button onclick="pickDay(${dd})" class="w-9 shrink-0 text-center bounce"><div class="text-[10px] font-black ${isToday?'text-rose-500':'text-slate-400'}">${mon}/${dd}</div><div class="text-lg leading-none">${S[2]||'💬'}</div></button>
+      <div class="flex-1 min-w-0" onclick="pickDay(${dd})"><div class="eng font-semibold text-slate-700 leading-tight">${esc(S[0])}</div><div class="text-[11px] font-bold text-slate-500 truncate">${esc(S[1])}</div></div>
       <button onclick="saySent(${st},${lv},${i})" class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 bounce shrink-0">🔊</button>
-      <button onclick="monthMemo(${i})" class="w-9 h-9 rounded-xl ${k?'bg-emerald-500 text-white':'bg-white border border-slate-200 text-slate-300'} font-black bounce shrink-0">✓</button>
+      <button onclick="monthMemo(${i},this)" class="w-9 h-9 rounded-xl ${k?'bg-emerald-500 text-white':'bg-white border border-slate-200 text-slate-300'} font-black bounce shrink-0">✓</button>
     </div>`;
   }
-  cards.innerHTML = `
+  if (!rows) rows = `<div class="pop text-center py-6 rounded-2xl bg-emerald-50 border-2 border-emerald-200"><div class="text-4xl mb-1">🎉</div><div class="font-black text-emerald-600 text-sm">${mon}월 문장을 모두 외웠어요!</div></div>`;
+  weekBox.innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <div><h2 class="font-black text-base text-indigo-600">📅 ${mon}월 전체</h2><div class="text-[11px] font-bold text-slate-400">${s.name} ${s.levels[lv]} · ${n}문장</div></div>
+      <button onclick="toggleShowDone()" class="px-3 py-2 rounded-2xl text-xs font-black bounce whitespace-nowrap ${showDoneM?'bg-emerald-500 text-white shadow':'bg-emerald-50 text-emerald-600 border border-emerald-200'}">${showDoneM?'🙈 외운 문장 숨기기':`👀 외운 문장 보기 (${done})`}</button>
+    </div>
     <div class="flex items-center gap-3 rounded-2xl bg-indigo-50 border border-indigo-100 px-3 py-2">
       <div class="flex-1"><div class="text-xs font-black text-indigo-600">${mon}월에 외운 문장</div>
       <div class="h-2.5 bg-white rounded-full overflow-hidden mt-1"><div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500" style="width:${n?done/n*100:0}%"></div></div></div>
@@ -537,11 +525,14 @@ function renderMonthList(){
     ${rows}
     <button onclick="monthQuiz()" class="mt-1 py-3 rounded-2xl bg-rose-500 text-white font-black shadow bounce">📝 ${mon}월 문장 시험 (${n}문제)</button>`;
 }
-window.monthMemo = i => {
+window.toggleShowDone = () => { showDoneM = !showDoneM; store.set('sshowDone', showDoneM); renderWeek(); };
+window.pickDay = d => { day = d; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+window.monthMemo = (i, el) => {
   if (!auth) return openLogin('로그인하면 외운 문장을 저장할 수 있어요 😊', true);
   const k = sid(st,lv,i), on = !memo.has(k);
-  if (on) memo.add(k); else memo.delete(k);
-  store.set(memoKey(), [...memo]); queueSync(k, on); renderAll();
+  const done = () => { if (on) memo.add(k); else memo.delete(k); store.set(memoKey(), [...memo]); queueSync(k, on); renderAll(); };
+  const row = el && el.closest('[data-card]');
+  if (on && !showDoneM && row) { row.classList.add('bye'); setTimeout(done, 320); } else done();
 };
 window.monthQuiz = () => {
   const a = dayIndex(mon,1), list = [];
@@ -553,7 +544,7 @@ function renderAll(){ renderStages(); renderProgress(); renderMonths(); renderCa
 function go(){ loadStage(st).then(renderAll); renderAll(); }
 window.setStage = i => { st=i; lv=0; reviewShown=10; store.set('sstage',st); store.set('slevel',lv); go(); };
 window.setLevel = i => { lv=i; reviewShown=10; store.set('slevel',lv); go(); };
-window.setMonth = m => { mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+window.setMonth = m => { if (m!==mon) day = (m===now.getMonth()+1) ? now.getDate() : 1; mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
 window.setDay = d => { day=d; monthAll=false; reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
 btnToday.onclick = () => { mon=now.getMonth()+1; day=now.getDate(); monthAll=false; reviewShown=10; renderAll(); };
 btnMore.onclick = () => { reviewShown += 20; renderReview(); };
