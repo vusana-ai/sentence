@@ -99,7 +99,7 @@
 <div class="w-full max-w-lg flex items-center gap-2"><div id="levelTabs" class="flex gap-1.5 overflow-x-auto noscroll px-0.5 py-0.5 shrink-0 max-w-[60%]"></div>
 
 <div class="flex-1 min-w-0 bg-white/80 rounded-full px-3 py-1.5 flex items-center gap-2 border border-white">
-  <span class="hidden" id="progLabel">외운 문장</span>
+  <span class="hidden" id="progLabel">익힌 문장</span>
   <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div id="progBar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full" style="width:0%"></div></div>
   <span class="text-[11px] font-black text-emerald-600 whitespace-nowrap" id="progNum">0 / 0</span>
 </div></div>
@@ -119,13 +119,13 @@
 <!-- 이번 주 문장 -->
 <section id="weekBox" class="w-full max-w-lg bg-white rounded-[2rem] shadow-lg p-4 border-2 border-violet-100 flex flex-col gap-2"></section>
 
-<!-- 못 외운 문장 -->
+<!-- 못 익힌 문장 -->
 <section id="reviewBox" class="w-full max-w-lg bg-white rounded-[2rem] shadow-lg p-4 border-2 border-rose-100 flex flex-col gap-2">
   <div class="flex items-center justify-between">
-    <h2 class="font-black text-sm text-rose-500">📌 아직 못 외운 문장</h2>
+    <h2 class="font-black text-sm text-rose-500">📌 아직 못 익힌 문장</h2>
     <span id="reviewCount" class="text-[11px] font-black text-white bg-rose-400 px-2.5 py-0.5 rounded-full">0개</span>
   </div>
-  <p class="text-[10px] font-bold text-slate-400 -mt-1">지난 날짜 문장 중 "외웠어요"를 안 누른 문장이 계속 나와요 (최근 날짜부터)</p>
+  <p class="text-[10px] font-bold text-slate-400 -mt-1">지난 날짜 문장 중 "익혔어요"를 안 누른 문장이 계속 나와요 (최근 날짜부터)</p>
   <div id="reviewList" class="flex flex-col gap-1.5"></div>
   <button id="btnMore" class="hidden py-2 rounded-xl bg-rose-50 text-rose-500 text-xs font-black bounce">더 보기 ▼</button>
 </section>
@@ -137,7 +137,7 @@
     <div class="text-rose-400">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-sky-400">토</div>
   </div>
   <div id="dayGrid" class="grid grid-cols-7 gap-1"></div>
-  <p class="text-[10px] font-bold text-slate-400 text-center">✅ 그날 문장을 외운 날 · ⭐ 오늘</p>
+  <p class="text-[10px] font-bold text-slate-400 text-center">✅ 그날 문장을 익힌 날 · ⭐ 오늘</p>
 </section>
 
 <div id="dlg" class="hidden fixed inset-0 z-[60] bg-slate-900/40 flex items-center justify-center p-4">
@@ -378,6 +378,15 @@ function sayWord(w){
   playFile(VOICE_HOST + dir + '/' + k + '.mp3', 1, () => dir !== 'voice' ? playFile(VOICE_HOST + 'voice/' + k + '.mp3', 1, () => speak(w)) : speak(w));
 }
 window.saySent = saySent; window.sayWord = sayWord;
+// 문장 카드의 3명 목소리 버튼 (Kore · Charon · 폰 기본) + 🐢 천천히 스위치
+let slowOn = store.get('sslow', false);
+window.toggleSlow = () => { slowOn = !slowOn; store.set('sslow', slowOn); renderCard(); toast(slowOn ? '🐢 천천히 읽어 줄게요' : '🐇 보통 빠르기로 읽어 줄게요'); };
+window.sayAs = (si,l,d,who) => {
+  const s = sentOf(si,l,d); if (!s) return;
+  const tts = () => speak(s[0], slowOn ? 0.55 : 0.85);
+  if (who === 'tts') { stopAudio(); return tts(); }
+  playFile(VOICE_HOST + (who === 'gf' ? 'voice_gf' : 'voice_g') + '/' + vkey(si,l,d) + '.mp3', slowOn ? 0.7 : 1, tts);
+};
 function voiceRender(){
   const cur = sentPick();
   voiceList.innerHTML = VOICES.map(v => `
@@ -405,11 +414,25 @@ voiceList.onclick = e => {
   voiceRender(); voiceTry(sentPick());
 };
 
-// ---------- 외움 ----------
+// ---------- 익힘 ----------
+// 상단 카드에서 익혔어요 → 그다음 아직 안 익힌 날 문장으로 넘어감
+function goNext(d){
+  for (let j=d+1; j<365; j++) {
+    if (sentOf(st,lv,j) && !memo.has(sid(st,lv,j))) {
+      const [m,dd] = idxToMD(j); mon = m; day = dd; reviewShown = 10; renderAll();
+      window.scrollTo({top:0,behavior:'smooth'});
+      toast(`✔️ 익혔어요! 다음은 ${m}월 ${dd}일 문장`); return true;
+    }
+  }
+  return false;
+}
 window.toggleMemo = (si,l,d,el) => {
-  if (!auth) return openLogin('로그인하면 외운 문장을 저장할 수 있어요 😊', true);
+  if (!auth) return openLogin('로그인하면 익힌 문장을 저장할 수 있어요 😊', true);
   const k = sid(si,l,d);
-  const done = () => { const on = !memo.has(k); if (on) memo.add(k); else memo.delete(k); store.set(memoKey(), [...memo]); queueSync(k, on); renderAll(); if (on) toast('✅ 외운 문장에 넣었어요'); };
+  const isTop = si===st && l===lv && d===dayIndex(mon,day);
+  const done = () => { const on = !memo.has(k); if (on) memo.add(k); else memo.delete(k); store.set(memoKey(), [...memo]); queueSync(k, on);
+    if (on && isTop && goNext(d)) return;
+    renderAll(); if (on) toast('✔️ 익혔어요!'); };
   const card = el && el.closest('[data-card]');
   if (card && !memo.has(k)) { card.classList.add('bye'); setTimeout(done, 320); } else done();
 };
@@ -457,11 +480,13 @@ function renderCard(){
       <div class="eng text-2xl sm:text-3xl font-semibold text-slate-700 text-center leading-snug">${wordSpans(S[0])}</div>
       <div class="text-base font-black text-slate-600 text-center leading-snug">${esc(S[1])}</div>
       <div class="text-[10px] font-bold text-slate-300 -mt-1">단어를 누르면 그 단어만 읽어 줘요</div>
-      <div class="grid grid-cols-2 gap-2 w-full">
-        <button onclick="saySent(${st},${lv},${d})" class="py-2.5 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-black bounce shadow">🔊 문장 듣기</button>
-        <button onclick="saySent(${st},${lv},${d},1)" class="py-2.5 rounded-2xl bg-sky-100 text-sky-600 font-black bounce">🐢 천천히</button>
+      <div class="w-full flex gap-1.5">
+        <button onclick="sayAs(${st},${lv},${d},'gf')" class="flex-1 py-2 rounded-2xl bg-gradient-to-b from-pink-400 to-rose-500 text-white font-black bounce shadow flex flex-col items-center leading-tight"><span class="text-2xl">👩‍🏫</span><span class="text-[11px]">Kore</span></button>
+        <button onclick="sayAs(${st},${lv},${d},'g')" class="flex-1 py-2 rounded-2xl bg-gradient-to-b from-sky-400 to-indigo-500 text-white font-black bounce shadow flex flex-col items-center leading-tight"><span class="text-2xl">👨‍🏫</span><span class="text-[11px]">Charon</span></button>
+        <button onclick="sayAs(${st},${lv},${d},'tts')" class="flex-1 py-2 rounded-2xl bg-gradient-to-b from-amber-300 to-orange-400 text-white font-black bounce shadow flex flex-col items-center leading-tight"><span class="text-2xl">🧑</span><span class="text-[11px]">폰 목소리</span></button>
+        <button onclick="toggleSlow()" class="w-14 py-2 rounded-2xl font-black bounce flex flex-col items-center leading-tight ${slowOn?'bg-emerald-500 text-white shadow':'bg-slate-100 text-slate-400'}"><span class="text-2xl">🐢</span><span class="text-[11px]">${slowOn?'천천히':'보통'}</span></button>
       </div>
-      <button onclick="toggleMemo(${st},${lv},${d},this)" class="w-full py-2.5 rounded-2xl ${done?'bg-slate-200 text-slate-500':'bg-gradient-to-r from-emerald-400 to-teal-500 text-white shadow'} font-black bounce">${done?'↩️ 다시 외우기':'✅ 외웠어요'}</button>
+      <button onclick="toggleMemo(${st},${lv},${d},this)" class="w-full py-2.5 rounded-2xl ${done?'bg-slate-200 text-slate-500':'bg-gradient-to-r from-emerald-400 to-teal-500 text-white shadow'} font-black bounce">${done?'↩️ 다시 익히기':'✔️ 익혔어요'}</button>
     </div>`;
 }
 function renderWeek(){
@@ -486,13 +511,13 @@ function renderReview(){
       <div class="flex-1 min-w-0"><div class="eng font-semibold text-slate-700 leading-tight">${esc(S[0])}</div><div class="text-[11px] font-bold text-slate-500 truncate">${esc(S[1])}</div></div>
       <span class="text-[9px] font-bold text-slate-300">${mdOf(i)}</span>
       <button onclick="saySent(${st},${lv},${i})" class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 bounce shrink-0">🔊</button>
-      <button onclick="toggleMemo(${st},${lv},${i},this)" class="px-2.5 h-9 rounded-xl bg-emerald-500 text-white text-[11px] font-black bounce shrink-0">✅ 외움</button>
+      <button onclick="toggleMemo(${st},${lv},${i},this)" class="px-2.5 h-9 rounded-xl bg-emerald-500 text-white text-[11px] font-black bounce shrink-0">✔️ 익힘</button>
     </div>`).join('');
   btnMore.classList.toggle('hidden', list.length <= reviewShown);
 }
 
 // ---------- 한 달 전체 보기 ----------
-let showDoneM = store.get('sshowDone', false);   // 한 달 보기에서 외운 문장도 보기
+let showDoneM = store.get('sshowDone', false);   // 한 달 보기에서 익힌 문장도 보기
 function renderMonthList(){
   const s = STAGES[st], a = dayIndex(mon,1), n = MD[mon-1];
   if (!data(st)) { weekBox.innerHTML = `<div class="text-center py-6 text-sm font-bold text-slate-400">문장을 불러오는 중...</div>`; return; }
@@ -511,14 +536,14 @@ function renderMonthList(){
       <button onclick="monthMemo(${i},this)" class="w-9 h-9 rounded-xl ${k?'bg-emerald-500 text-white':'bg-white border border-slate-200 text-slate-300'} font-black bounce shrink-0">✓</button>
     </div>`;
   }
-  if (!rows) rows = `<div class="pop text-center py-6 rounded-2xl bg-emerald-50 border-2 border-emerald-200"><div class="text-4xl mb-1">🎉</div><div class="font-black text-emerald-600 text-sm">${mon}월 문장을 모두 외웠어요!</div></div>`;
+  if (!rows) rows = `<div class="pop text-center py-6 rounded-2xl bg-emerald-50 border-2 border-emerald-200"><div class="text-4xl mb-1">🎉</div><div class="font-black text-emerald-600 text-sm">${mon}월 문장을 모두 익혔어요!</div></div>`;
   weekBox.innerHTML = `
     <div class="flex items-center justify-between gap-2">
       <div><h2 class="font-black text-base text-indigo-600">📅 ${mon}월 전체</h2><div class="text-[11px] font-bold text-slate-400">${s.name} ${s.levels[lv]} · ${n}문장</div></div>
-      <button onclick="toggleShowDone()" class="px-3 py-2 rounded-2xl text-xs font-black bounce whitespace-nowrap ${showDoneM?'bg-emerald-500 text-white shadow':'bg-emerald-50 text-emerald-600 border border-emerald-200'}">${showDoneM?'🙈 외운 문장 숨기기':`👀 외운 문장 보기 (${done})`}</button>
+      <button onclick="toggleShowDone()" class="px-3 py-2 rounded-2xl text-xs font-black bounce whitespace-nowrap ${showDoneM?'bg-emerald-500 text-white shadow':'bg-emerald-50 text-emerald-600 border border-emerald-200'}">${showDoneM?'🙈 완료 숨기기':`👀 완료 보기 (${done})`}</button>
     </div>
     <div class="flex items-center gap-3 rounded-2xl bg-indigo-50 border border-indigo-100 px-3 py-2">
-      <div class="flex-1"><div class="text-xs font-black text-indigo-600">${mon}월에 외운 문장</div>
+      <div class="flex-1"><div class="text-xs font-black text-indigo-600">${mon}월에 익힌 문장</div>
       <div class="h-2.5 bg-white rounded-full overflow-hidden mt-1"><div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500" style="width:${n?done/n*100:0}%"></div></div></div>
       <div class="text-sm font-black text-emerald-600 whitespace-nowrap">${done} / ${n}</div>
     </div>
@@ -528,9 +553,12 @@ function renderMonthList(){
 window.toggleShowDone = () => { showDoneM = !showDoneM; store.set('sshowDone', showDoneM); renderWeek(); };
 window.pickDay = d => { day = d; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
 window.monthMemo = (i, el) => {
-  if (!auth) return openLogin('로그인하면 외운 문장을 저장할 수 있어요 😊', true);
+  if (!auth) return openLogin('로그인하면 익힌 문장을 저장할 수 있어요 😊', true);
   const k = sid(st,lv,i), on = !memo.has(k);
-  const done = () => { if (on) memo.add(k); else memo.delete(k); store.set(memoKey(), [...memo]); queueSync(k, on); renderAll(); };
+  const isTop = i===dayIndex(mon,day);
+  const done = () => { if (on) memo.add(k); else memo.delete(k); store.set(memoKey(), [...memo]); queueSync(k, on);
+    if (on && isTop) { for (let j=i+1; j<dayIndex(mon,MD[mon-1])+1; j++) if (sentOf(st,lv,j) && !memo.has(sid(st,lv,j))) { day = idxToMD(j)[1]; break; } }
+    renderAll(); };
   const row = el && el.closest('[data-card]');
   if (on && !showDoneM && row) { row.classList.add('bye'); setTimeout(done, 320); } else done();
 };
@@ -544,7 +572,12 @@ function renderAll(){ renderStages(); renderProgress(); renderMonths(); renderCa
 function go(){ loadStage(st).then(renderAll); renderAll(); }
 window.setStage = i => { st=i; lv=0; reviewShown=10; store.set('sstage',st); store.set('slevel',lv); go(); };
 window.setLevel = i => { lv=i; reviewShown=10; store.set('slevel',lv); go(); };
-window.setMonth = m => { if (m!==mon) day = (m===now.getMonth()+1) ? now.getDate() : 1; mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
+window.setMonth = m => {
+  if (m!==mon) {   // 이번 달이면 오늘, 다른 달이면 그 달에서 아직 안 익힌 첫날
+    if (m===now.getMonth()+1) day = now.getDate();
+    else { const a = dayIndex(m,1); day = 1; for (let j=a; j<a+MD[m-1]; j++) if (sentOf(st,lv,j) && !memo.has(sid(st,lv,j))) { day = j-a+1; break; } }
+  }
+  mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
 window.setDay = d => { day=d; monthAll=false; reviewShown=10; renderAll(); window.scrollTo({top:0,behavior:'smooth'}); };
 btnToday.onclick = () => { mon=now.getMonth()+1; day=now.getDate(); monthAll=false; reviewShown=10; renderAll(); };
 btnMore.onclick = () => { reviewShown += 20; renderReview(); };
@@ -630,7 +663,7 @@ window.openLogin = openLogin;
 btnUser.onclick = async () => {
   if (!auth) return openLogin();
   const nick = auth.nick;
-  if (await askBox({ emoji:'👋', title: nick + '님, 로그아웃할까요?', msg:'외운 문장과 시험 기록은 아이디에 저장돼 있어서\n다시 로그인하면 그대로 볼 수 있어요', ok:'로그아웃', cancel:'더 공부할래요' })) {
+  if (await askBox({ emoji:'👋', title: nick + '님, 로그아웃할까요?', msg:'익힌 문장과 시험 기록은 아이디에 저장돼 있어서\n다시 로그인하면 그대로 볼 수 있어요', ok:'로그아웃', cancel:'더 공부할래요' })) {
     logout(); toast('👋 ' + nick + '님, 또 만나요!');
   }
 };
