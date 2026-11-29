@@ -42,6 +42,7 @@
   </div>
   <div class="flex items-center gap-1.5">
     <button id="btnUser" class="px-2.5 py-1.5 rounded-2xl bg-violet-100 border border-violet-300 text-violet-700 text-xs font-black bounce max-w-[92px] truncate">🔑 로그인</button>
+    <button id="btnNotify" class="px-2 py-1.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-500 text-xs font-black bounce whitespace-nowrap">🔔 알림</button>
     <button id="btnToday" class="px-2.5 py-1.5 rounded-2xl bg-amber-100 border border-amber-300 text-amber-700 text-xs font-black bounce whitespace-nowrap">⭐ 오늘</button>
   </div>
 </header>
@@ -147,6 +148,25 @@
       <button id="dlgNo" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-500 font-black bounce">취소</button>
       <button id="dlgYes" class="flex-1 py-3 rounded-2xl bg-rose-500 text-white font-black shadow bounce">확인</button>
     </div>
+  </div>
+</div>
+
+<!-- 알림 설정 -->
+<div id="notifyModal" class="hidden fixed inset-0 z-[70] bg-slate-900/40 flex items-center justify-center p-4">
+  <div class="w-full max-w-xs bg-white rounded-3xl shadow-2xl p-5 border-4 border-rose-100">
+    <div class="flex items-center justify-between mb-1">
+      <h2 class="text-lg font-black text-rose-500">🔔 공부 알림</h2>
+      <button id="ntClose" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 font-black bounce">✕</button>
+    </div>
+    <p class="text-[11px] font-bold text-slate-400 mb-3">매일 정한 시간에 알림으로 알려 줘요</p>
+    <button id="ntToggle" class="w-full flex items-center justify-between p-3 rounded-2xl border-2 mb-3 bounce"></button>
+    <div id="ntBody">
+      <label class="block text-xs font-black text-slate-500 mb-1">⏰ 알림 시간</label>
+      <input id="ntTime" type="time" value="19:00" class="w-full px-3 py-2.5 rounded-2xl border-2 border-rose-100 focus:border-rose-400 outline-none font-black text-2xl text-center text-slate-700 mb-2">
+      <div id="ntChips" class="grid grid-cols-4 gap-1.5 mb-1"></div>
+    </div>
+    <p id="ntMsg" class="min-h-[18px] text-[11px] font-bold text-slate-400 mt-2 leading-relaxed"></p>
+    <button id="ntSave" class="mt-2 w-full py-3 rounded-2xl bg-gradient-to-r from-rose-400 to-pink-500 text-white font-black bounce shadow">저장</button>
   </div>
 </div>
 <div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-8 z-[70] px-5 py-3 rounded-2xl bg-slate-800/90 text-white text-sm font-black shadow-xl"></div>
@@ -934,6 +954,38 @@ document.addEventListener('keydown', e => {
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 renderUser(); go(); pull(); qPull(); flush(); qFlush();
+
+// ---------- 공부 알림 (안드로이드 앱: AndroidAlarm 으로 매일 같은 시간에 알림) ----------
+const NT_TITLE = '💬 매일 영문장', NT_BODY = '오늘의 한 문장을 만나 볼 시간이에요! ✨';
+let ntOn = store.get('notifyOn', false);
+function ntRender(){
+  ntToggle.className = 'w-full flex items-center justify-between p-3 rounded-2xl border-2 mb-3 bounce ' + (ntOn ? 'border-rose-300 bg-rose-50' : 'border-slate-100 bg-slate-50');
+  ntToggle.innerHTML = `<span class="font-black text-sm ${ntOn?'text-rose-500':'text-slate-400'}">${ntOn?'알림 켜짐':'알림 꺼짐'}</span>
+    <span class="w-12 h-7 rounded-full p-1 transition-colors ${ntOn?'bg-rose-400':'bg-slate-300'}"><span class="block w-5 h-5 rounded-full bg-white shadow transition-transform ${ntOn?'translate-x-5':''}"></span></span>`;
+  ntBody.style.opacity = ntOn ? 1 : .4; ntTime.disabled = !ntOn;
+  ntChips.innerHTML = ['07:30','12:30','19:00','21:00'].map(t => `<button onclick="ntTime.value='${t}'" class="py-1.5 rounded-xl text-[11px] font-black bounce ${ntTime.value===t?'bg-rose-400 text-white':'bg-rose-50 text-rose-500'}">${t}</button>`).join('');
+  ntMsg.textContent = window.AndroidAlarm ? '' : '💡 알림은 매일 영문장 앱(안드로이드)에서 받을 수 있어요. 웹에서는 시간만 저장돼요.';
+  btnNotify.textContent = ntOn ? '🔔 ' + ntTime.value : '🔔 알림';
+}
+function ntApply(){
+  if (!window.AndroidAlarm) return;
+  try {
+    if (ntOn) { const [hh, mm] = ntTime.value.split(':').map(Number); AndroidAlarm.set(hh, mm, NT_TITLE, NT_BODY); }
+    else AndroidAlarm.cancel();
+  } catch(e) {}
+}
+btnNotify.onclick = () => { ntTime.value = store.get('notifyTime', '19:00'); ntRender(); notifyModal.classList.remove('hidden'); };
+ntClose.onclick = () => notifyModal.classList.add('hidden');
+notifyModal.onclick = e => { if (e.target === notifyModal) notifyModal.classList.add('hidden'); };
+ntToggle.onclick = () => { ntOn = !ntOn; ntRender(); };
+ntTime.oninput = ntRender;
+ntSave.onclick = () => {
+  if (!ntTime.value) { ntMsg.textContent = '시간을 골라 주세요'; return; }
+  store.set('notifyOn', ntOn); store.set('notifyTime', ntTime.value); ntApply();
+  notifyModal.classList.add('hidden'); ntRender();
+  toast(ntOn ? `🔔 매일 ${ntTime.value}에 알려 줄게요` : '🔕 알림을 껐어요');
+};
+ntTime.value = store.get('notifyTime', '19:00'); ntRender(); if (ntOn) ntApply();   // 앱을 열 때마다 다시 등록 (안전)
 </script>
 </body>
 </html>
