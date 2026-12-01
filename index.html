@@ -423,30 +423,58 @@ voiceList.onclick = e => {
   const v = opt.dataset.v;
   if (v === 'tts') voicePick = 'tts';
   else if (v === 'gf') { if (voicePick !== 'f' && voicePick !== 'gf') voicePick = 'f'; }   // 영단어 앱도 여자 목소리로
-  else if (voicePick !== 'm' && voicePick !== 'g') voicePick = 'g';        // 남자: 영단어 앱의 남자 설정은 그대로
+  else if (v === 'g') { if (voicePick !== 'm' && voicePick !== 'g') voicePick = 'g'; }     // 남자: 영단어 앱의 남자 설정은 그대로
   try { localStorage.setItem('voicePick', voicePick); } catch(e) {}
   voiceRender(); voiceTry(sentPick());
 };
 
 // ---------- 익힘 ----------
-// 상단 카드에서 익혔어요 → 그다음 아직 안 익힌 날 문장으로 넘어감
-function goNext(d){
-  for (let j=d+1; j<365; j++) {
-    if (sentOf(st,lv,j) && !memo.has(sid(st,lv,j))) {
-      const [m,dd] = idxToMD(j); mon = m; day = dd; reviewShown = 5; renderAll();
-      topScroll();
-      toast(`✔️ 익혔어요! 다음은 ${m}월 ${dd}일 문장`); return true;
+const needS = (si,l,i) => { const D = data(si); return !!(D && D.s[l*365+i]) && !memo.has(sid(si,l,i)); };
+
+// 현재 선택된 구역(st) 안에서 첫 번째 학년(l=0) 1월 1일부터 마지막 학년 12월 31일까지 안 익힌 가장 앞날짜 검색
+function findFirstUnlearnedInStage(si){
+  for (let l = 0; l < STAGES[si].levels.length; l++) {
+    for (let i = 0; i < 365; i++) {
+      if (needS(si, l, i)) return [l, i];
     }
+  }
+  return null;
+}
+
+// 상단 카드에서 '익혔어요' 클릭 시 → 현재 구역(예: 고등)의 첫 학년(고1) 1월 1일부터 검색해 안 익힌 가장 앞날짜로 이동
+function goNextInStage(){
+  const found = findFirstUnlearnedInStage(st);
+  if (found) {
+    const [nextLv, nextIdx] = found;
+    const [m, dd] = idxToMD(nextIdx);
+    lv = nextLv; store.set('slevel', lv);
+    mon = m; day = dd; monthAll = false; reviewShown = 5;
+    renderAll();
+    topScroll();
+    toast(`✔️ 익혔어요! 다음은 ${STAGES[st].levels[lv]} ${m}월 ${dd}일 문장`);
+    return true;
   }
   return false;
 }
+
 window.toggleMemo = (si,l,d,el) => {
   if (!auth) return openLogin('로그인하면 익힌 문장을 저장할 수 있어요 😊', true);
   const k = sid(si,l,d);
   const isTop = si===st && l===lv && d===dayIndex(mon,day);
-  const done = () => { const on = !memo.has(k); if (on) memo.add(k); else memo.delete(k); store.set(memoKey(), [...memo]); queueSync(k, on);
-    if (on && isTop && goNext(d)) return;
-    renderAll(); if (on) toast('✔️ 익혔어요!'); };
+  const done = () => {
+    const on = !memo.has(k);
+    if (on) memo.add(k); else memo.delete(k);
+    store.set(memoKey(), [...memo]);
+    queueSync(k, on);
+    if (on && isTop) {
+      if (goNextInStage()) return;
+      renderAll();
+      toast(`🏆 ${STAGES[st].name} 과정의 모든 문장을 다 익혔어요!`);
+      return;
+    }
+    renderAll();
+    if (on) toast('✔️ 익혔어요!');
+  };
   const card = el && el.closest('[data-card]');
   if (card && !memo.has(k)) { card.classList.add('bye'); setTimeout(done, 320); } else done();
 };
@@ -570,9 +598,18 @@ window.monthMemo = (i, el) => {
   if (!auth) return openLogin('로그인하면 익힌 문장을 저장할 수 있어요 😊', true);
   const k = sid(st,lv,i), on = !memo.has(k);
   const isTop = i===dayIndex(mon,day);
-  const done = () => { if (on) memo.add(k); else memo.delete(k); store.set(memoKey(), [...memo]); queueSync(k, on);
-    if (on && isTop) { for (let j=i+1; j<dayIndex(mon,MD[mon-1])+1; j++) if (sentOf(st,lv,j) && !memo.has(sid(st,lv,j))) { day = idxToMD(j)[1]; break; } }
-    renderAll(); };
+  const done = () => {
+    if (on) memo.add(k); else memo.delete(k);
+    store.set(memoKey(), [...memo]);
+    queueSync(k, on);
+    if (on && isTop) {
+      const a = dayIndex(mon, 1);
+      for (let j = a; j < a + MD[mon - 1]; j++) {
+        if (sentOf(st, lv, j) && !memo.has(sid(st, lv, j))) { day = idxToMD(j)[1]; break; }
+      }
+    }
+    renderAll();
+  };
   const row = el && el.closest('[data-card]');
   if (on && !showDoneM && row) { row.classList.add('bye'); setTimeout(done, 320); } else done();
 };
@@ -608,27 +645,34 @@ window.setMonth = m => {
   topScroll();
 };
 window.setDay = d => { day=d; monthAll=false; reviewShown=5; renderAll(); topScroll(); };
-// 오늘 버튼 (앱을 처음 열 때도): 오늘 문장을 아직 안 익혔으면 → 오늘
-// 이미 익혔으면 → 유치원 4~5살 1월 1일부터 차례로 찾아서 가장 처음 안 익힌 날
+
+// 오늘 버튼 (및 앱 처음 실행 시):
+// 1) 현재 선택된 구역·학년의 오늘 날짜 문장을 아직 안 익혔으면 → 오늘 날짜 표시
+// 2) 이미 익혔다면 → 다른 구역으로 넘어가지 않고 현재 선택된 구역(st)의 첫 학년 1월 1일부터 안 익힌 가장 앞날짜로 이동
 let autoToday = true;
-const needS = (si,l,i) => { const D = data(si); return !!(D && D.s[l*365+i]) && !memo.has(sid(si,l,i)); };
 async function goToday(){
   const t = dayIndex(now.getMonth()+1, now.getDate());
   await loadStage(st);
-  let tgt = [st, lv, t];
+  let tgtLv = lv, tgtIdx = t, moved = false;
+
   if (!needS(st, lv, t)) {
-    tgt = null;
-    for (let si=0; si<STAGES.length && !tgt; si++) {
-      await loadStage(si);
-      for (let l=0; l<STAGES[si].levels.length && !tgt; l++) for (let i=0; i<365; i++) if (needS(si,l,i)) { tgt = [si,l,i]; break; }
+    const found = findFirstUnlearnedInStage(st);
+    if (found) {
+      [tgtLv, tgtIdx] = found;
+      moved = (tgtLv !== lv || tgtIdx !== t);
+    } else {
+      toast(`🏆 ${STAGES[st].name} 과정의 모든 문장을 다 익혔어요!`);
     }
-    if (!tgt) { tgt = [st, lv, t]; toast('🏆 모든 문장을 다 익혔어요!'); }
   }
-  const moved = tgt[0] !== st || tgt[1] !== lv || tgt[2] !== t;
-  st = tgt[0]; lv = tgt[1]; store.set('sstage', st); store.set('slevel', lv);
-  const [m,d] = idxToMD(tgt[2]); mon = m; day = d; monthAll = false; reviewShown = 5; renderAll();
+
+  lv = tgtLv; store.set('slevel', lv);
+  const [m, d] = idxToMD(tgtIdx);
+  mon = m; day = d; monthAll = false; reviewShown = 5;
+  renderAll();
   topScroll();
-  if (moved) toast(`오늘 문장은 익혔어요 👍 ${STAGES[st].name} ${STAGES[st].levels[lv]} ${m}월 ${d}일 문장을 익혀 봐요`);
+  if (moved) {
+    toast(`오늘 문장은 익혔어요 👍 ${STAGES[st].name} ${STAGES[st].levels[lv]} ${m}월 ${d}일 문장을 익혀 봐요`);
+  }
 }
 btnToday.onclick = () => { autoToday = false; goToday(); };
 btnMore.onclick = () => { reviewShown += 10; renderReview(); };
