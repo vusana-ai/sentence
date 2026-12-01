@@ -1,1211 +1,1979 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#8b5cf6">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>매일 영문장 - 하루 한 문장, 유치원부터 대학까지</title>
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+KR:wght@500;700;900&display=swap');
-  body { font-family: 'Noto Sans KR', sans-serif; background: linear-gradient(180deg,#ede9fe 0%,#fef9c3 100%); min-height:100vh; -webkit-tap-highlight-color:transparent; }
-  input, textarea { user-select:text; -webkit-user-select:text; -webkit-touch-callout:default; font-size:16px; }
-  /* 글자 선택 막기는 버튼·카드에만 (body 전체에 걸면 안드로이드에서 한글 입력이 끊겨요) */
-  button, nav, header, main, section, .bounce, .wd { user-select:none; -webkit-user-select:none; }
-  .eng { font-family: 'Fredoka', sans-serif; }
-  .bounce { transition: transform .14s cubic-bezier(.34,1.56,.64,1); }
-  .bounce:active { transform: scale(.92); }
-  @keyframes pop { 0%{transform:scale(.8);opacity:0} 100%{transform:scale(1);opacity:1} }
-  .pop { animation: pop .3s cubic-bezier(.34,1.56,.64,1) both; }
-  @keyframes wob { 0%,100%{transform:rotate(-4deg)} 50%{transform:rotate(4deg)} }
-  .wob { animation: wob 2.4s ease-in-out infinite; display:inline-block; }
-  @keyframes bye { to { transform: scale(.6) translateY(-20px); opacity:0; } }
-  .bye { animation: bye .35s ease-in forwards; }
-  @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-8px)} 40%,80%{transform:translateX(8px)} }
-  .shake { animation: shake .4s ease-in-out; }
-  .noscroll::-webkit-scrollbar{display:none} .noscroll{scrollbar-width:none}
-  .wd { cursor:pointer; border-radius:.5rem; padding:0 .12em; transition: background .15s; }
-  .wd:active, .wd.on { background:#ddd6fe; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LandRich - Global Strategy</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
+      background: #0b192c;
+      color: #e2e8f0;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    #app { display: flex; height: 100dvh; position: relative; }
+    #map { flex: 1; height: 100%; background: #0e2439; }
+
+    #login-gate {
+      position: fixed; inset: 0; z-index: 5000;
+      background: radial-gradient(circle at 50% 35%, #1e3a8a 0%, #090d16 100%);
+      display: flex; justify-content: center; align-items: center; padding: 16px;
+    }
+    #login-gate.hidden { display: none; }
+    .login-card {
+      width: 100%; max-width: 370px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1.5px solid #3b82f6;
+      border-radius: 18px;
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.75);
+    }
+    .login-logo h1 { font-size: 25px; font-weight: 900; color: #38bdf8; }
+    .login-logo p { font-size: 12.5px; color: #94a3b8; margin-top: 6px; margin-bottom: 18px; line-height: 1.5; }
+    #google-btn-wrap { display: flex; justify-content: center; min-height: 44px; }
+    .l-msg { margin-top: 14px; font-size: 12px; color: #f87171; min-height: 16px; }
+
+    #topbar {
+      position: absolute; top: 12px; left: 52px; right: 62px; z-index: 1000;
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center; pointer-events: none;
+    }
+    .top-card {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      backdrop-filter: blur(8px);
+      display: flex; align-items: center; gap: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    }
+    .top-card strong { color: #38bdf8; }
+    .btn-mini {
+      background: #2563eb; color: #fff; border: none; border-radius: 6px;
+      padding: 4px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-mini.gold { background: #d97706; }
+    .btn-mini.teal { background: #0d9488; }
+    .btn-mini.purple { background: #7c3aed; }
+    .btn-mini.red { background: #dc2626; animation: pulseAlert 1.4s infinite; }
+    .btn-mini.gray { background: #475569; }
+    .btn-mini:disabled { opacity: 0.45; cursor: not-allowed; animation: none; }
+
+    @keyframes pulseAlert {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      50% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
+    }
+
+    #gear-btn {
+      position: absolute; top: 12px; right: 12px; z-index: 1050;
+      width: 40px; height: 40px; border-radius: 11px;
+      background: rgba(15, 23, 42, 0.94); border: 1px solid #475569;
+      color: #f8fafc; font-size: 20px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+    }
+    #gear-btn:hover { border-color: #38bdf8; }
+
+    #conn-status {
+      width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; display: inline-block;
+    }
+    #conn-status.online { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+    #conn-status.offline { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+
+    #start-banner {
+      position: absolute; top: 64px; left: 50%; transform: translateX(-50%); z-index: 1040;
+      background: linear-gradient(90deg, #1d4ed8, #0284c7);
+      border: 1.5px solid #93c5fd;
+      color: #fff; padding: 8px 16px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 800;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+      white-space: nowrap;
+    }
+    #start-banner.hidden { display: none; }
+
+    .map-player-wrap {
+      display: flex; flex-direction: column; align-items: center;
+      pointer-events: auto; cursor: pointer;
+    }
+    .map-avatar-stand {
+      filter: drop-shadow(0 3px 4px rgba(0,0,0,0.85));
+      animation: avatarBob 2.2s ease-in-out infinite;
+      line-height: 0; margin-bottom: -3px;
+    }
+    @keyframes avatarBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    .transport-grid { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+    .transport-btn {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #0f172a; border: 1.5px solid #334155; border-radius: 10px;
+      padding: 12px 14px; color: #f8fafc; cursor: pointer; text-align: left; width: 100%;
+    }
+    .transport-btn:hover:not(:disabled) { border-color: #38bdf8; background: #172554; }
+    .transport-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .country-label {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 6px;
+      padding: 1px 6px;
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      text-align: center;
+      pointer-events: auto;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+    }
+    .country-label.mine { background: rgba(29, 78, 216, 0.92); border-color: #93c5fd; }
+    .country-label.enemy { background: rgba(194, 65, 12, 0.92); border-color: #fdba74; }
+    .country-label.adj { border: 1.5px dashed #4ade80; }
+    .country-label.here { border: 2px solid #facc15; color: #fef08a; }
+    .country-label.disaster { border-color: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.85); }
+
+    #panel {
+      width: 405px; max-width: 100vw;
+      background: #1e293b; border-left: 1px solid #334155;
+      display: flex; flex-direction: column; z-index: 1100;
+      transition: transform 0.25s ease;
+    }
+    #panel.hidden { transform: translateX(100%); position: absolute; right: 0; top: 0; bottom: 0; }
+    .panel-header {
+      padding: 14px 18px; background: #0f172a; border-bottom: 1px solid #334155;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .panel-header h2 { font-size: 17px; font-weight: 800; }
+    .close-btn { background: none; border: none; color: #94a3b8; font-size: 24px; cursor: pointer; line-height: 1; }
+    .panel-body { flex: 1; overflow-y: auto; padding: 14px 18px; }
+
+    .info-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid #334155; font-size: 13px;
+    }
+    .info-row .label { color: #94a3b8; }
+    .info-row .value { font-weight: 700; text-align: right; }
+
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .badge-my { background: #1d4ed8; color: #fff; }
+    .badge-enemy { background: #dc2626; color: #fff; }
+    .badge-neutral { background: #15803d; color: #fff; }
+    .badge-adj { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
+    .badge-far { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid #475569; }
+
+    .actions { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+    button.action {
+      padding: 11px 14px; border: none; border-radius: 8px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    button.action:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-start { background: linear-gradient(90deg, #16a34a, #059669); color: #fff; font-size: 13.5px; }
+    .btn-claim { background: #2563eb; color: #fff; }
+    .btn-challenge { background: #dc2626; color: #fff; }
+    .btn-travel { background: #0d9488; color: #fff; }
+    .btn-secondary { background: #334155; color: #e2e8f0; }
+
+    .slots-wrap { margin-top: 14px; }
+    .slots-title { font-size: 12.5px; font-weight: 800; color: #38bdf8; margin-bottom: 8px; }
+    .cities-list { display: flex; flex-direction: column; gap: 7px; }
+    .city-slot-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+      padding: 9px 10px; font-size: 12px;
+    }
+    .city-slot-row.capital { border-color: #f59e0b; background: rgba(245, 158, 11, 0.08); }
+    .city-slot-row.joined { border-color: #3b82f6; }
+    .city-slot-row.disaster-row {
+      border: 1.5px solid #ef4444;
+      background: rgba(220, 38, 38, 0.14);
+    }
+
+    #news-ticker {
+      position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 1000;
+      width: max-content; max-width: min(680px, calc(100vw - 260px));
+      background: rgba(15, 23, 42, 0.95); border: 1.5px solid #38bdf8;
+      border-radius: 999px; padding: 10px 20px;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 13.5px; color: #f8fafc; cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+      backdrop-filter: blur(8px);
+    }
+    #news-ticker:hover { border-color: #facc15; }
+    .news-badge {
+      background: #dc2626; color: #fff; font-size: 12px; font-weight: 800;
+      padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+    }
+    #news-ticker-text {
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700;
+    }
+    @media (max-width: 768px) {
+      #news-ticker { left: 12px; right: 12px; bottom: 12px; transform: none; width: auto; max-width: none; padding: 9px 14px; font-size: 12.5px; }
+      #legend { bottom: 64px; }
+    }
+    .rank-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: #0f172a; border: 1px solid #334155; border-radius: 9px;
+      padding: 9px 11px; margin-bottom: 7px; font-size: 12px;
+    }
+    .rank-row.me { border-color: #38bdf8; background: rgba(37, 99, 235, 0.16); }
+    #legend {
+      position: absolute; bottom: 28px; left: 12px; z-index: 1000;
+      background: rgba(15, 23, 42, 0.92); border: 1px solid #334155;
+      border-radius: 10px; padding: 8px 12px; font-size: 11px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+    .legend-color { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.4); }
+
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      display: none; justify-content: center; align-items: center; z-index: 2500; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      background: #1e293b; border: 1px solid #475569; border-radius: 16px;
+      width: 100%; max-width: 440px; padding: 20px; max-height: 88dvh; overflow-y: auto;
+    }
+    .modal-box h3 { font-size: 16.5px; margin-bottom: 12px; color: #38bdf8; }
+    .form-row { margin-bottom: 12px; }
+    .form-row label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; font-weight: 700; }
+    .form-row select {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 13px;
+    }
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; background: #0f172a; border: 1px solid #334155;
+      border-radius: 9px; margin-bottom: 8px; font-size: 13px; font-weight: 700;
+    }
+    .toggle-btn {
+      padding: 5px 14px; border-radius: 999px; border: none; font-weight: 800; font-size: 12px; cursor: pointer;
+    }
+    .toggle-btn.on { background: #22c55e; color: #052e16; }
+    .toggle-btn.off { background: #475569; color: #cbd5e1; }
+
+    /* 중앙 게임 알림/확인 모달 (웹 기본 alert/confirm 대체) */
+    #game-dialog-bg {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none; justify-content: center; align-items: center; z-index: 6000; padding: 16px;
+    }
+    #game-dialog-bg.open { display: flex; }
+    .game-dialog-box {
+      width: 100%; max-width: 380px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 1.5px solid #38bdf8;
+      border-radius: 18px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes popIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .gd-icon { font-size: 32px; margin-bottom: 8px; }
+    .gd-title { font-size: 16px; font-weight: 900; color: #38bdf8; margin-bottom: 8px; }
+    .gd-msg { font-size: 13.5px; color: #e2e8f0; line-height: 1.55; white-space: pre-line; margin-bottom: 18px; }
+    .gd-btns { display: flex; gap: 8px; }
+    .gd-btns button { flex: 1; padding: 10px 12px; border: none; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .gd-btn-ok { background: linear-gradient(90deg, #2563eb, #0284c7); color: #fff; }
+    .gd-btn-cancel { background: #334155; color: #cbd5e1; }
+
+    .avatar-stage {
+      width: 112px; height: 124px; margin: 0 auto 12px;
+      background: radial-gradient(circle, #1e3a8a 0%, #0f172a 85%);
+      border: 2px solid #38bdf8; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    }
+    .stat-box {
+      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 10px; font-size: 13px;
+    }
+    .stat-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .stat-mini-card {
+      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+      padding: 10px; text-align: center;
+    }
+    .territory-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 10px; background: #1e293b; border-radius: 7px; margin-top: 6px; font-size: 12px;
+    }
+
+    .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+    .shop-card {
+      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+      padding: 12px; text-align: center;
+    }
+    .shop-card .c-amt { font-size: 16px; font-weight: 900; color: #facc15; }
+    .shop-card .u-amt { font-size: 12px; color: #4ade80; margin: 4px 0 8px; font-weight: 700; }
+
+    .ch-item {
+      background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+      padding: 10px; margin-bottom: 8px; font-size: 12px;
+    }
+  </style>
 </head>
-<body class="flex flex-col items-center px-2.5 pt-2 pb-3 gap-2 text-slate-800">
+<body>
 
-<header class="w-full max-w-lg bg-white rounded-2xl shadow-md px-3 py-1.5 flex items-center justify-between gap-2 border-2 border-violet-100">
-  <div class="flex items-center gap-2">
-    <span class="text-lg sm:text-2xl wob">💬</span>
-    <div>
-      <h1 class="font-black text-sm sm:text-base text-violet-600 leading-tight whitespace-nowrap">매일 영문장</h1>
-      <p class="hidden sm:block text-[10px] font-bold text-slate-400">하루 한 문장, 유치원부터 대학까지</p>
-    </div>
-  </div>
-  <div class="flex items-center gap-1.5">
-    <button id="btnUser" class="px-2.5 py-1.5 rounded-2xl bg-violet-100 border border-violet-300 text-violet-700 text-xs font-black bounce max-w-[92px] truncate">🔑 로그인</button>
-    <button id="btnNotify" class="px-2 py-1.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-500 text-xs font-black bounce whitespace-nowrap">🔔 알림</button>
-    <button id="btnToday" class="px-2.5 py-1.5 rounded-2xl bg-amber-100 border border-amber-300 text-amber-700 text-xs font-black bounce whitespace-nowrap">⭐ 오늘</button>
-  </div>
-</header>
-
-<div class="w-full max-w-lg grid grid-cols-4 gap-1.5">
-  <button id="btnPat" class="py-2 rounded-xl bg-violet-500 border-b-[3px] border-violet-700 text-white text-xs font-black bounce shadow whitespace-nowrap">📚 패턴목록</button>
-  <button id="btnDict" class="py-2 rounded-xl bg-indigo-500 border-b-[3px] border-indigo-700 text-white text-xs font-black bounce shadow whitespace-nowrap">📖 영한사전</button>
-  <button id="btnQuiz" class="py-2 rounded-xl bg-rose-500 border-b-[3px] border-rose-700 text-white text-xs font-black bounce shadow whitespace-nowrap">📝 시험치기</button>
-  <button id="btnVoice" class="py-2 rounded-xl bg-emerald-500 border-b-[3px] border-emerald-700 text-white text-xs font-black bounce shadow whitespace-nowrap">🔊 목소리</button>
-</div>
-
-<!-- 목소리 선택 창 -->
-<div id="voiceModal" class="hidden fixed inset-0 z-[70] bg-slate-900/40 flex items-center justify-center p-4">
-  <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-5 border-4 border-emerald-100">
-    <div class="flex items-center justify-between mb-1">
-      <h2 class="text-lg font-black text-emerald-600">🔊 목소리 선택</h2>
-      <button id="voiceClose" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 font-black bounce">✕</button>
-    </div>
-    <p class="text-[11px] font-bold text-slate-400 mb-3">▶ 를 눌러 미리 들어 보고 골라 주세요</p>
-    <div id="voiceList" class="flex flex-col gap-2"></div>
-    <button id="voiceOk" class="mt-4 w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-black bounce shadow">확인</button>
+<!-- 게임 중앙 커스텀 알림/확인 창 -->
+<div id="game-dialog-bg">
+  <div class="game-dialog-box">
+    <div class="gd-icon" id="gd-icon">🌍</div>
+    <div class="gd-title" id="gd-title">알림</div>
+    <div class="gd-msg" id="gd-msg"></div>
+    <div class="gd-btns" id="gd-btns"></div>
   </div>
 </div>
 
-<!-- 로그인 창 -->
-<div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-  <div class="w-full max-w-xs bg-white rounded-3xl shadow-xl p-5 border-4 border-violet-100">
-    <div class="text-center text-4xl mb-1 wob">🐣</div>
-    <h2 id="lmTitle" class="text-center font-black text-lg text-violet-600 mb-1">로그인</h2>
-    <p class="text-center text-[10px] font-bold text-slate-400 mb-3">매일 영단어와 같은 아이디로 쓸 수 있어요</p>
-    <label class="block text-xs font-black text-slate-500 mb-1">별명</label>
-    <input id="lmNick" type="text" lang="ko" class="w-full mb-3 px-3 py-2.5 rounded-2xl border-2 border-violet-100 focus:border-violet-400 outline-none font-bold" placeholder="한글·영어·숫자 2~12자">
-    <label class="block text-xs font-black text-slate-500 mb-1">비밀번호</label>
-    <input id="lmPw" type="password" maxlength="32" autocomplete="current-password" class="w-full mb-2 px-3 py-2.5 rounded-2xl border-2 border-violet-100 focus:border-violet-400 outline-none font-bold" placeholder="영어·숫자 4자 이상">
-    <p id="lmMsg" class="min-h-[18px] text-xs font-bold text-rose-500 mb-2"></p>
-    <button id="lmGo" class="w-full py-2.5 rounded-2xl bg-violet-500 text-white font-black bounce">로그인</button>
-    <button id="lmSwitch" class="w-full mt-2 py-2 rounded-2xl bg-amber-50 text-amber-700 text-sm font-black">처음이에요! 가입하기</button>
-    <button id="lmClose" class="w-full mt-1 py-1.5 text-xs font-bold text-slate-400">나중에 할게요</button>
+<div id="login-gate">
+  <div class="login-card">
+    <div class="login-logo">
+      <h1>🌍 LandRich</h1>
+      <p id="txt-login-desc">실제 Google 계정으로 로그인하여<br>전 세계 공유 월드에 입장하세요.</p>
+    </div>
+    <div style="margin-bottom:14px;">
+      <select id="login-lang-select" onchange="changeLanguage(this.value)" style="padding:6px 10px;border-radius:8px;background:#0f172a;color:#fff;border:1px solid #475569;font-size:12px;">
+        <option value="ko">🇰🇷 한국어</option>
+        <option value="en">🇺🇸 English</option>
+        <option value="ja">🇯🇵 日本語</option>
+        <option value="zh">🇨🇳 中文</option>
+        <option value="es">🇪🇸 Español</option>
+        <option value="fr">🇫🇷 Français</option>
+        <option value="de">🇩🇪 Deutsch</option>
+        <option value="pt">🇧🇷 Português</option>
+        <option value="ru">🇷🇺 Русский</option>
+        <option value="ar">🇸🇦 العربية</option>
+        <option value="hi">🇮🇳 हिन्दी</option>
+        <option value="vi">🇻🇳 Tiếng Việt</option>
+      </select>
+    </div>
+    <div id="google-btn-wrap"></div>
+    <div class="l-msg" id="auth-msg"></div>
   </div>
 </div>
 
-<!-- 패턴 목록 -->
-<div id="patModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-end sm:items-center justify-center p-3">
-  <div class="w-full max-w-lg max-h-[85vh] bg-white rounded-3xl shadow-2xl border-4 border-indigo-100 flex flex-col">
-    <div class="flex items-center justify-between p-4 pb-2">
-      <div><h2 class="text-lg font-black text-indigo-600">📚 패턴 목록</h2><p id="patSub" class="text-[11px] font-bold text-slate-400"></p></div>
-      <button id="patClose" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 font-black bounce">✕</button>
+<!-- 최초 1회 캐릭터 생성 모달 -->
+<div class="modal-bg" id="create-char-modal" style="z-index:4500;">
+  <div class="modal-box">
+    <h3>🎨 최초 캐릭터 생성</h3>
+    <p style="font-size:12px;color:#94a3b8;margin-bottom:12px;">
+      월드에서 사용할 나만의 지휘관 캐릭터를 먼저 만들어 주세요. (ID는 고정됩니다)
+    </p>
+    <div class="avatar-stage" id="create-avatar-preview"></div>
+
+    <div class="stat-box" style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="color:#94a3b8;">고정 플레이어 ID</span>
+      <strong style="color:#38bdf8;font-size:14px;" id="create-fixed-id">-</strong>
     </div>
-    <div id="patList" class="overflow-y-auto px-4 pb-4 flex flex-col gap-1.5"></div>
-  </div>
-</div>
 
-<nav id="stageTabs" class="w-full max-w-lg grid grid-cols-5 gap-1.5"></nav>
-<div class="w-full max-w-lg flex items-center gap-2"><div id="levelTabs" class="flex gap-1.5 overflow-x-auto noscroll px-0.5 py-0.5 shrink-0 max-w-[60%]"></div>
-
-<div class="flex-1 min-w-0 bg-white/80 rounded-full px-3 py-1.5 flex items-center gap-2 border border-white">
-  <span class="hidden" id="progLabel">익힌 문장</span>
-  <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden"><div id="progBar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full" style="width:0%"></div></div>
-  <span class="text-[11px] font-black text-emerald-600 whitespace-nowrap" id="progNum">0 / 0</span>
-</div></div>
-
-<!-- 오늘의 문장 -->
-<main class="w-full max-w-lg bg-white rounded-[1.75rem] shadow-xl p-3.5 border-4 border-amber-200 flex flex-col gap-2.5">
-  <div class="flex items-center justify-between">
-    <div>
-      <div id="dateLabel" class="font-black text-lg text-slate-800">1월 1일</div>
-      <div id="dayLabel" class="text-[11px] font-bold text-slate-400"></div>
-    </div>
-    <span id="badge" class="text-[11px] font-black text-white bg-rose-400 px-3 py-1 rounded-full">오늘의 문장</span>
-  </div>
-  <div id="cards" class="flex flex-col gap-2.5"></div>
-</main>
-
-<!-- 이번 주 문장 -->
-<section id="weekBox" class="w-full max-w-lg bg-white rounded-[2rem] shadow-lg p-4 border-2 border-violet-100 flex flex-col gap-2"></section>
-
-<!-- 못 익힌 문장 -->
-<section id="reviewBox" class="w-full max-w-lg bg-white rounded-[2rem] shadow-lg p-4 border-2 border-rose-100 flex flex-col gap-2">
-  <div class="flex items-center justify-between">
-    <h2 class="font-black text-sm text-rose-500">📌 아직 못 익힌 문장</h2>
-    <span id="reviewCount" class="text-[11px] font-black text-white bg-rose-400 px-2.5 py-0.5 rounded-full">0개</span>
-  </div>
-  <p class="text-[10px] font-bold text-slate-400 -mt-1">지난 날짜 문장 중 "익혔어요"를 안 누른 문장이 계속 나와요 (최근 날짜부터)</p>
-  <div id="reviewList" class="flex flex-col gap-1.5"></div>
-  <button id="btnMore" class="hidden py-2 rounded-xl bg-rose-50 text-rose-500 text-xs font-black bounce">더 보기 ▼</button>
-</section>
-
-<!-- 월/날짜 -->
-<section class="w-full max-w-lg bg-white rounded-[2rem] shadow-lg p-4 border-2 border-indigo-100 flex flex-col gap-3 mb-6">
-  <div id="monthTabs" class="grid grid-cols-6 gap-1.5"></div>
-  <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-slate-400">
-    <div class="text-rose-400">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-sky-400">토</div>
-  </div>
-  <div id="dayGrid" class="grid grid-cols-7 gap-1"></div>
-  <p class="text-[10px] font-bold text-slate-400 text-center">✅ 그날 문장을 익힌 날 · ⭐ 오늘</p>
-</section>
-
-<div id="dlg" class="hidden fixed inset-0 z-[60] bg-slate-900/40 flex items-center justify-center p-4">
-  <div id="dlgBox" class="w-full max-w-xs bg-white rounded-[2rem] shadow-2xl p-6 border-4 border-violet-100 flex flex-col items-center gap-2 pop">
-    <div id="dlgEmoji" class="text-6xl wob">👋</div>
-    <div id="dlgTitle" class="text-lg font-black text-slate-800 text-center"></div>
-    <div id="dlgMsg" class="text-xs font-bold text-slate-500 text-center leading-relaxed whitespace-pre-line"></div>
-    <div class="flex gap-2 w-full mt-3">
-      <button id="dlgNo" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-500 font-black bounce">취소</button>
-      <button id="dlgYes" class="flex-1 py-3 rounded-2xl bg-rose-500 text-white font-black shadow bounce">확인</button>
-    </div>
-  </div>
-</div>
-
-<!-- 알림 설정 -->
-<div id="notifyModal" class="hidden fixed inset-0 z-[70] bg-slate-900/40 flex items-center justify-center p-4">
-  <div class="w-full max-w-xs bg-white rounded-3xl shadow-2xl p-5 border-4 border-rose-100">
-    <div class="flex items-center justify-between mb-1">
-      <h2 class="text-lg font-black text-rose-500">🔔 공부 알림</h2>
-      <button id="ntClose" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 font-black bounce">✕</button>
-    </div>
-    <p class="text-[11px] font-bold text-slate-400 mb-3">매일 정한 시간에 알림으로 알려 줘요</p>
-    <button id="ntToggle" class="w-full flex items-center justify-between p-3 rounded-2xl border-2 mb-3 bounce"></button>
-    <div id="ntBody">
-      <label class="block text-xs font-black text-slate-500 mb-1">⏰ 알림 시간</label>
-      <input id="ntTime" type="time" value="19:00" class="w-full px-3 py-2.5 rounded-2xl border-2 border-rose-100 focus:border-rose-400 outline-none font-black text-2xl text-center text-slate-700 mb-2">
-      <div id="ntChips" class="grid grid-cols-4 gap-1.5 mb-1"></div>
-    </div>
-    <p id="ntMsg" class="min-h-[18px] text-[11px] font-bold text-slate-400 mt-2 leading-relaxed"></p>
-    <button id="ntSave" class="mt-2 w-full py-3 rounded-2xl bg-gradient-to-r from-rose-400 to-pink-500 text-white font-black bounce shadow">저장</button>
-  </div>
-</div>
-<div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-8 z-[70] px-5 py-3 rounded-2xl bg-slate-800/90 text-white text-sm font-black shadow-xl"></div>
-
-<!-- ===== 영한사전 (매일 영단어와 같은 사전 데이터 사용) ===== -->
-<div id="dict" class="hidden fixed inset-0 z-40 overflow-y-auto" style="background:linear-gradient(180deg,#e0e7ff 0%,#fef9c3 100%)">
- <div class="min-h-full flex flex-col items-center p-3 gap-3">
-  <div class="w-full max-w-lg bg-white rounded-3xl shadow-md p-3 flex items-center justify-between border-2 border-indigo-100">
-    <div class="flex items-center gap-2"><span class="text-2xl wob">📖</span><h1 class="font-black text-base text-indigo-600">영한사전</h1></div>
-    <div class="flex items-center gap-1.5">
-      <button id="dClose" class="px-3 py-1.5 rounded-2xl bg-slate-100 text-slate-500 text-xs font-black bounce">✖ 닫기</button>
-    </div>
-  </div>
-  <div class="w-full max-w-lg flex gap-2">
-    <input id="dSearch" type="search" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
-      class="flex-1 px-4 py-3 rounded-2xl border-2 border-indigo-100 focus:border-indigo-400 outline-none font-bold eng text-lg bg-white" placeholder="영어 단어 검색 (예: apple)">
-    <button id="dGo" class="px-4 rounded-2xl bg-indigo-500 text-white font-black bounce">🔍</button>
-  </div>
-  <div id="dCard" class="w-full max-w-lg"></div>
-  <div id="dLetters" class="w-full max-w-lg grid grid-cols-9 gap-1"></div>
-  <div id="dInfo" class="w-full max-w-lg text-center text-xs font-black text-slate-500"></div>
-  <div id="dList" class="w-full max-w-lg flex flex-col gap-1.5"></div>
-  <button id="dMore" class="hidden w-full max-w-lg py-2.5 rounded-2xl bg-white text-indigo-500 text-xs font-black bounce">더 보기 ▼</button>
-  <p class="w-full max-w-lg text-center text-[10px] font-bold text-slate-400 mb-6">한글 뜻 출처: 국립국어원 한국어기초사전 (CC BY-SA 2.0 KR) · 교육과정 등급: 교육부 2022 개정 영어과 교육과정 기본 어휘</p>
- </div>
-</div>
-
-<!-- ===== 시험치기 ===== -->
-<div id="quiz" class="hidden fixed inset-0 z-40 overflow-y-auto" style="background:linear-gradient(180deg,#fce7f3 0%,#ede9fe 100%)">
- <div class="min-h-full flex flex-col items-center p-3 gap-3">
-  <div class="w-full max-w-lg bg-white rounded-3xl shadow-md p-3 flex items-center justify-between border-2 border-rose-100">
-    <div class="flex items-center gap-2"><span class="text-2xl wob">📝</span><h1 class="font-black text-base text-rose-500">시험치기</h1></div>
-    <div class="flex items-center gap-1.5">
-      <button id="qClose" class="px-3 py-1.5 rounded-2xl bg-slate-100 text-slate-500 text-xs font-black bounce">✖ 닫기</button>
-    </div>
-  </div>
-
-  <section id="qSetup" class="w-full max-w-lg flex flex-col gap-3 mb-6">
-    <div class="bg-white rounded-[2rem] shadow-lg p-4 border-2 border-rose-100 flex flex-col gap-3">
-      <div class="text-xs font-black text-slate-500">① 어디까지 볼까요? <span class="text-[10px] text-slate-400">(두 단계를 차례로 누르면 구간 선택)</span></div>
-      <div id="qStages" class="grid grid-cols-6 gap-1.5"></div>
-      <div id="qLevels" class="flex flex-wrap gap-1.5"></div>
-      <div class="text-xs font-black text-slate-500 mt-1">② 몇 월 문장?</div>
-      <div id="qMonthAll"></div>
-      <div id="qMonths" class="grid grid-cols-6 gap-1.5"></div>
-      <div id="qInfo" class="text-center text-xs font-black text-slate-500 bg-slate-50 rounded-2xl py-2"></div>
-      <div class="text-xs font-black text-slate-500 mt-1">③ 몇 문제? <span class="text-[10px] text-slate-400">(비워두면 전부, 순서는 랜덤)</span></div>
-      <div class="flex items-center gap-1.5">
-        <input id="qNum" type="number" inputmode="numeric" min="1" class="w-24 px-3 py-2 rounded-2xl border-2 border-rose-100 focus:border-rose-400 outline-none font-black text-center" placeholder="전부">
-        <div id="qNumChips" class="flex gap-1.5 flex-1"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="form-row">
+        <label>성별</label>
+        <select id="c-gender" onchange="updateCreateAvatarPreview()">
+          <option value="male">남성</option>
+          <option value="female">여성</option>
+        </select>
       </div>
-      <button id="qStart" class="mt-1 w-full py-3.5 rounded-2xl bg-rose-500 text-white font-black text-lg shadow bounce">▶ 시험 시작</button>
-      <button id="qWrongBtn" class="w-full py-2.5 rounded-2xl bg-amber-100 text-amber-700 font-black text-sm bounce">❌ 틀린 것만 다시 풀기</button>
+      <div class="form-row">
+        <label>연령대</label>
+        <select id="c-age" onchange="updateCreateAvatarPreview()">
+          <option value="child">어린이</option>
+          <option value="youth" selected>청년</option>
+          <option value="adult">어른</option>
+          <option value="elder">노인</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>피부 톤</label>
+        <select id="c-skin" onchange="updateCreateAvatarPreview()">
+          <option value="#f8d2b0">밝은 톤</option>
+          <option value="#e0ac69">자연 톤</option>
+          <option value="#c68642">구릿빛</option>
+          <option value="#8d5524">다크 톤</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>헤어 스타일</label>
+        <select id="c-hair" onchange="updateCreateAvatarPreview()">
+          <option value="short">단정 숏컷</option>
+          <option value="spiky">스파이크 헤어</option>
+          <option value="long">롱 헤어</option>
+          <option value="crown">황제 왕관</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>머리 색상</label>
+        <select id="c-hair-color" onchange="updateCreateAvatarPreview()">
+          <option value="#1e293b">블랙</option>
+          <option value="#92400e">브라운</option>
+          <option value="#eab308">골드</option>
+          <option value="#dc2626">크림슨 레드</option>
+          <option value="#38bdf8">아이스 블루</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>지휘관 복장</label>
+        <select id="c-outfit" onchange="updateCreateAvatarPreview()">
+          <option value="suit">네이비 정장</option>
+          <option value="armor">황금 갑옷</option>
+          <option value="uniform">제독 제복</option>
+          <option value="robe">로열 망토</option>
+        </select>
+      </div>
     </div>
-    <div class="bg-white/80 rounded-[2rem] p-4 border border-white flex flex-col gap-1.5 text-[11px] font-bold text-slate-500">
-      <div class="text-xs font-black text-slate-500">🧩 문제는 이렇게 나와요</div>
-      <div>🧸 유치원: 듣고 알맞은 뜻 고르기 (3개 중 1개)</div>
-      <div>🎒 초등: 뜻 고르기 + 단어 순서 맞추기</div>
-      <div>📘 중등 · 📝 고등: 빈칸 채우기 + 단어 순서 맞추기</div>
-      <div>🎓 대학: 빈칸 채우기 + 순서 맞추기 + 뜻 고르기</div>
-    </div>
-    <div class="bg-white/80 rounded-[2rem] p-4 border border-white flex flex-col gap-1.5">
-      <div class="text-xs font-black text-slate-500">📊 최근 시험 기록</div>
-      <div id="qLogs" class="flex flex-col gap-1"></div>
-    </div>
-  </section>
 
-  <section id="qPlay" class="hidden w-full max-w-lg flex flex-col gap-3 mb-6">
-    <div class="flex items-center gap-2 px-1">
-      <span id="qProg" class="text-xs font-black text-slate-500 whitespace-nowrap">1 / 10</span>
-      <div class="flex-1 h-3 bg-white rounded-full overflow-hidden"><div id="qBar" class="h-full bg-gradient-to-r from-rose-400 to-pink-500 rounded-full transition-all" style="width:0%"></div></div>
-      <span id="qScore" class="text-xs font-black text-emerald-600 whitespace-nowrap">⭕ 0</span>
-      <button id="qQuit" class="text-[11px] font-black text-slate-400 underline">그만</button>
+    <div class="form-row">
+      <label>상징 아이템</label>
+      <select id="c-weapon" onchange="updateCreateAvatarPreview()">
+        <option value="flag">정복 깃발</option>
+        <option value="scepter">황금 홀(지휘봉)</option>
+        <option value="sword">기사 대검</option>
+      </select>
     </div>
-    <div id="qCard" class="bg-white rounded-[2rem] shadow-xl p-5 border-4 border-rose-200 flex flex-col items-center gap-3">
-      <div class="self-stretch flex items-center justify-between"><span id="qWhere" class="text-[10px] font-black text-slate-300"></span><span id="qType" class="text-[10px] font-black text-white px-2 py-0.5 rounded-full"></span></div>
-      <div id="qPic" class="min-h-[4rem] flex items-center"></div>
-      <div id="qAsk" class="text-xl font-black text-slate-800 text-center leading-snug"></div>
-      <div id="qSub" class="text-sm font-bold text-slate-400 text-center"></div>
-      <div id="qSlots" class="w-full"></div>
-      <div id="qMsg" class="min-h-[1.5rem] text-sm font-black text-center"></div>
-      <div class="flex gap-2 w-full">
-        <div id="qSay" class="flex-[2] flex gap-1">
-          <button onclick="qAs('gf')" class="flex-1 py-1.5 rounded-2xl bg-pink-100 text-pink-600 font-black bounce flex flex-col items-center leading-tight"><span class="text-xl">👩‍🏫</span><span class="text-[9px]">Kore</span></button>
-          <button onclick="qAs('g')" class="flex-1 py-1.5 rounded-2xl bg-sky-100 text-sky-600 font-black bounce flex flex-col items-center leading-tight"><span class="text-xl">👨‍🏫</span><span class="text-[9px]">Charon</span></button>
-          <button onclick="qAs('tts')" class="flex-1 py-1.5 rounded-2xl bg-amber-100 text-amber-700 font-black bounce flex flex-col items-center leading-tight"><span class="text-xl">🧑</span><span class="text-[9px]">폰</span></button>
+
+    <button class="action btn-start" style="width:100%;margin-top:6px;" onclick="submitCreateCharacter()">
+      ✨ 이 캐릭터로 월드 시작하기
+    </button>
+  </div>
+</div>
+
+<!-- 상단 ID 클릭 시 표시되는 읽기 전용 상태창 (국적 + 누적 표시) -->
+<div class="modal-bg" id="status-modal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;">📋 플레이어 상태창</h3>
+      <button class="close-btn" onclick="closeModal('status-modal')">×</button>
+    </div>
+
+    <div class="avatar-stage" id="status-avatar-view"></div>
+
+    <div class="stat-box">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <span style="color:#94a3b8;">플레이어 ID (고정)</span>
+        <strong style="color:#38bdf8;" id="st-fixed-id">-</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <span style="color:#94a3b8;">명성 (도시×10 + 대통령×100)</span>
+        <strong style="color:#c084fc;" id="st-reputation">⭐ 0점</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px;">
+        <span style="color:#94a3b8;white-space:nowrap;">보유 국적</span>
+        <strong style="color:#facc15;text-align:right;" id="st-nationalities">미취득</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;">
+        <span style="color:#94a3b8;">주권 통치 국가</span>
+        <strong style="color:#f8fafc;" id="st-owned-names">없음</strong>
+      </div>
+    </div>
+
+    <div class="stat-grid-2">
+      <div class="stat-mini-card">
+        <div style="font-size:11px;color:#94a3b8;">보유 달러 (가치 + 생산누적)</div>
+        <div style="font-size:16px;font-weight:900;color:#4ade80;margin-top:4px;" id="st-usd">$0</div>
+      </div>
+      <div class="stat-mini-card">
+        <div style="font-size:11px;color:#94a3b8;">보유 코인</div>
+        <div style="font-size:16px;font-weight:900;color:#facc15;margin-top:4px;" id="st-coins">0 🪙</div>
+      </div>
+    </div>
+
+    <div class="stat-box">
+      <div style="font-size:12px;font-weight:800;color:#38bdf8;margin-bottom:6px;">
+        🚩 보유 국가 및 투자 중인 시티(도시) 목록
+      </div>
+      <div id="st-territory-list" style="max-height:170px;overflow-y:auto;"></div>
+    </div>
+
+    <button class="action btn-secondary" style="width:100%;" onclick="closeModal('status-modal')">닫기</button>
+  </div>
+</div>
+
+<div id="app">
+  <div id="map"></div>
+
+  <button id="gear-btn" onclick="openSettingsModal()" title="Settings">⚙️</button>
+
+  <div id="start-banner" class="hidden">
+    🚩 <span id="txt-start-banner">처음 오셨군요! 지도에서 시작할 국가를 선택하면 그 나라 국민이 되어 수도에 자동 정착합니다</span>
+  </div>
+
+  <div id="topbar">
+    <div class="top-card">
+      <span id="conn-status"></span>
+      <span>🌍 <strong id="txt-title">랜드리치</strong></span>
+      <span id="user-badge" style="cursor:pointer;text-decoration:underline;color:#facc15;font-weight:800;" onclick="openStatusModal()" title="상태창 보기">...</span>
+      <input type="color" id="my-color-picker" value="#2563eb" onchange="changeMyCountryColor(this.value)" title="대통령 권한: 내 나라 색깔 변경" style="display:none;width:22px;height:20px;border:1px solid #475569;border-radius:4px;background:transparent;cursor:pointer;padding:0;" />
+    </div>
+    <div class="top-card">
+      <button class="btn-mini teal" onclick="goToMyLocation()" id="btn-my-loc">📍 내위치</button>
+      <button class="btn-mini" onclick="zoomWorld()" id="btn-world">🌐 세계전도</button>
+      <button class="btn-mini purple" onclick="openShopModal()" id="btn-shop">🛒 상점</button>
+    </div>
+    <div class="top-card" style="cursor:pointer;" onclick="openCoinChartModal()" title="코인 시세 차트 보기">
+      <span>🪙 <strong id="coin-display">0</strong> <small style="color:#94a3b8">($<span id="usd-display">0</span>)</small></span>
+      <button class="btn-mini teal" type="button">📈 차트</button>
+    </div>
+    <div class="top-card">
+      <span>🚩 <strong id="owned-display">0</strong></span>
+      <span style="color:#4ade80;font-weight:800;" title="실시간 생산 누적 달러">💵 $<span id="prod-usd-display">0.00</span></span>
+      <button class="btn-mini gold" id="btn-daily" onclick="claimDailyIncome()" disabled>+$183,100 → 1🪙</button>
+    </div>
+    <div class="top-card">
+      <button class="btn-mini" onclick="openChallengeModal()" id="btn-duel-list">🎲 12:00 대결</button>
+      <button class="btn-mini gold" onclick="openRankingModal()" id="btn-ranking">🏆 랭킹</button>
+    </div>
+  </div>
+
+  <div id="panel" class="hidden">
+    <div class="panel-header">
+      <h2 id="panel-title">국가 정보</h2>
+      <button class="close-btn" onclick="closePanel()">×</button>
+    </div>
+    <div class="panel-body" id="panel-body"></div>
+  </div>
+
+  <div id="legend">
+    <div class="legend-item"><div class="legend-color" id="lg-mine-color" style="background:#2563eb"></div><span id="lg-mine">내 국가</span></div>
+    <div class="legend-item"><div class="legend-color" style="background:#ea580c"></div><span id="lg-enemy">상대/AI 국가 (주황)</span></div>
+    <div class="legend-item"><div class="legend-color" style="background:#16a34a"></div><span id="lg-neutral">중립 국가 (초록)</span></div>
+    <div class="legend-item"><div class="legend-color" style="border:1.5px dashed #4ade80"></div><span>육지 인접국 (점선 테두리)</span></div>
+  </div>
+
+  <div id="news-ticker" onclick="onNewsTickerClick()" title="클릭하면 해당 국가로 이동합니다">
+    <span class="news-badge">📡 세계 속보</span>
+    <span id="news-ticker-text">실시간 세계 뉴스를 불러오는 중...</span>
+  </div>
+</div>
+
+<!-- ⚙️ 설정 모달 -->
+<div class="modal-bg" id="settings-modal">
+  <div class="modal-box">
+    <h3 id="txt-settings-title">⚙️ 게임 환경 설정</h3>
+    <div class="toggle-row">
+      <span id="txt-sfx-label">🔊 효과음 (SFX)</span>
+      <button class="toggle-btn on" id="btn-sfx-toggle" onclick="toggleSfx()">ON</button>
+    </div>
+    <div class="toggle-row">
+      <span id="txt-bgm-label">🎵 배경음 (BGM)</span>
+      <button class="toggle-btn off" id="btn-bgm-toggle" onclick="toggleBgm()">OFF</button>
+    </div>
+    <div class="form-row" style="margin-top:12px;">
+      <label id="txt-lang-label">🌐 언어 선택 (Global Language)</label>
+      <select id="settings-lang-select" onchange="changeLanguage(this.value)">
+        <option value="ko">🇰🇷 한국어 (Korean)</option>
+        <option value="en">🇺🇸 English (영어)</option>
+        <option value="ja">🇯🇵 日本語 (일본어)</option>
+        <option value="zh">🇨🇳 中文 (중국어)</option>
+        <option value="es">🇪🇸 Español (스페인어)</option>
+        <option value="fr">🇫🇷 Français (프랑스어)</option>
+        <option value="de">🇩🇪 Deutsch (독일어)</option>
+        <option value="pt">🇧🇷 Português (포르투갈어)</option>
+        <option value="ru">🇷🇺 Русский (러시아어)</option>
+        <option value="ar">🇸🇦 العربية (아랍어)</option>
+        <option value="hi">🇮🇳 हिन्दी (힌디어)</option>
+        <option value="vi">🇻🇳 Tiếng Việt (베트남어)</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>🌍 기타 전 세계 언어 자동 번역 (130+개국)</label>
+      <div id="google_translate_element"></div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="action btn-secondary" style="flex:1;background:#991b1b;" onclick="logoutUser()" id="btn-logout">로그아웃</button>
+      <button class="action btn-claim" style="flex:1" onclick="closeModal('settings-modal')" id="btn-close-set">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 🛒 상점 모달 -->
+<div class="modal-bg" id="shop-modal">
+  <div class="modal-box">
+    <h3 id="txt-shop-title">🛒 글로벌 상점</h3>
+    <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;font-size:12.5px;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <span style="color:#94a3b8;">보유 코인 가치:</span>
+        <strong style="color:#38bdf8;"><span id="shop-my-coins">0</span> 코인 ($<span id="shop-my-usd">0</span>)</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <span style="color:#94a3b8;">지금까지 생산된 달러:</span>
+        <strong style="color:#4ade80;">$<span id="shop-prod-usd">0.00</span></strong>
+      </div>
+      <button class="action btn-claim" style="width:100%;padding:9px;" onclick="claimDailyIncome()">
+        💵 생산된 달러 코인으로 정산받기
+      </button>
+    </div>
+    <div class="shop-grid">
+      <div class="shop-card"><div class="c-amt">+1 🪙</div><div class="u-amt">$444</div><button class="btn-mini gold" style="width:100%" onclick="buyShopCoins(1)">충전하기</button></div>
+      <div class="shop-card"><div class="c-amt">+10 🪙</div><div class="u-amt">$4,440</div><button class="btn-mini gold" style="width:100%" onclick="buyShopCoins(10)">충전하기</button></div>
+      <div class="shop-card"><div class="c-amt">+50 🪙</div><div class="u-amt">$22,200</div><button class="btn-mini gold" style="width:100%" onclick="buyShopCoins(50)">충전하기</button></div>
+      <div class="shop-card"><div class="c-amt">+100 🪙</div><div class="u-amt">$44,400</div><button class="btn-mini gold" style="width:100%" onclick="buyShopCoins(100)">충전하기</button></div>
+    </div>
+    <div style="margin-top:12px;background:#0f172a;border:1.5px solid #7c3aed;border-radius:10px;padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-size:13.5px;font-weight:800;color:#e9d5ff;">⏳ 주사위 대결 연기권</div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:2px;">도전받은 12:00 대결 24시간 연기 (대결당 1회) · 보유: <strong style="color:#facc15;" id="shop-delay-count">0</strong>개</div>
         </div>
-        <button id="qHint" class="flex-1 py-2.5 rounded-2xl bg-amber-100 text-amber-700 font-black text-sm bounce">💡 힌트</button>
+        <button class="btn-mini purple" style="padding:7px 12px;font-size:12px;" onclick="buyDelayItem()">구매 (30🪙)</button>
       </div>
     </div>
-    <div id="qOpts" class="flex flex-col gap-2"></div>
-  </section>
-
-  <section id="qEnd" class="hidden w-full max-w-lg flex flex-col gap-3 mb-6"></section>
- </div>
+    <button class="action btn-secondary" style="width:100%;margin-top:12px;" onclick="closeModal('shop-modal')">닫기</button>
+  </div>
 </div>
 
-<script>
-// 입력칸에 글을 쓰는 중에는 화면을 움직이지 않아요 (한글 조합이 끊기지 않게)
-const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA'); };
-const topScroll = () => { if (!typing()) window.scrollTo({top:0,behavior:'smooth'}); };
-// 단계 구성 (매일 영단어와 같은 단계 id: k e m h u)
-const STAGES = [
-  { id:'k', name:'유치원', emoji:'🧸', levels:['4~5살','6~7살'], color:'bg-pink-400', qt:['listen'] },
-  { id:'e', name:'초등',   emoji:'🎒', levels:['1~2학년','3~4학년','5~6학년'], color:'bg-amber-400', qt:['mean','order'] },
-  { id:'m', name:'중등',   emoji:'📘', levels:['1학년','2학년','3학년'], color:'bg-emerald-500', qt:['blank','order'] },
-  { id:'h', name:'고등',   emoji:'📝', levels:['1학년','2학년','3학년'], color:'bg-sky-500', qt:['blank','order'] },
-  { id:'u', name:'대학',   emoji:'🎓', levels:['실전 영어'], color:'bg-indigo-500', qt:['blank','order','mean'] },
-];
-const QT = { listen:['듣고 고르기','bg-pink-400'], mean:['뜻 고르기','bg-amber-400'], order:['순서 맞추기','bg-violet-500'], blank:['빈칸 채우기','bg-sky-500'] };
-const MD = [31,28,31,30,31,30,31,31,30,31,30,31];
-const now = new Date();
-const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v);}catch(e){return d;} }, set(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} } };
-const API = 'https://engkor.duckdns.org';
-let auth = store.get('auth', null);                       // 매일 영단어와 같은 로그인
-const memoKey = () => 'smemo_' + (auth ? auth.nick.toLowerCase() : '');
-const loadMemo = () => new Set(auth ? store.get(memoKey(), []) : []);
-let memo = loadMemo();
-let st = Math.min(store.get('sstage', 0), STAGES.length-1), lv = store.get('slevel', 0);
-if (lv >= STAGES[st].levels.length) lv = 0;
-let mon = now.getMonth()+1, day = now.getDate();
-let reviewShown = 5;
-let monthAll = false;   // 월 버튼을 누르면 그 달 전체 보기
-const loading = {};
+<!-- 12:00 주사위 대결 현황 모달 -->
+<div class="modal-bg" id="ch-modal">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0">🎲 12:00 Dice Battles</h3>
+      <button class="btn-mini gold" onclick="resolveNowTest()">Resolve Now</button>
+    </div>
+    <div id="ch-list"></div>
+    <button class="action btn-secondary" style="width:100%; margin-top:8px;" onclick="closeModal('ch-modal')">Close</button>
+  </div>
+</div>
 
-function dayIndex(m,d){ let i=0; for(let k=0;k<m-1;k++) i+=MD[k]; return i + Math.min(d,MD[m-1]) - 1; }
-function idxToMD(i){ let m=0; while(i>=MD[m]){ i-=MD[m]; m++; } return [m+1, i+1]; }
-const mdOf = i => { const [m,d] = idxToMD(i); return `${m}/${d}`; };
-const data = si => (window.SENT||{})[STAGES[si].id];
-const sentOf = (si,l,d) => { const D = data(si); return D ? D.s[l*365+d] : null; };
-const weekOf = (si,l,d) => { const D = data(si); return D && D.w[l] ? D.w[l][Math.floor(d/7)] : null; };
-const sid = (si,l,d) => `s:${STAGES[si].id}${l+1}_${d}`;          // 서버 저장 키 (영단어 키와 안 겹침)
-const vkey = (si,l,d) => `s_${STAGES[si].id}${l+1}_${String(d).padStart(3,'0')}`;   // 문장 mp3 파일 이름
-function loadStage(si){
-  return new Promise(r => {
-    const id = STAGES[si].id;
-    if (data(si)) return r();
-    if (loading[id]) { loading[id].push(r); return; }
-    loading[id] = [r];
-    const sc = document.createElement('script'); sc.src = `data/sent_${id}.js`;
-    sc.onload = sc.onerror = () => { const l = loading[id]; loading[id] = null; l.forEach(f=>f()); };
-    document.head.appendChild(sc);
-  });
-}
-const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-
-// ---------- 음성 ----------
-let voices = [], speechWarned = false;
-const SS = ('speechSynthesis' in window) ? window.speechSynthesis : null;
-const INAPP = !window.AndroidTTS && /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(navigator.userAgent);
-function loadVoices(){ if (SS) voices = SS.getVoices() || []; }
-if (SS) { loadVoices(); SS.onvoiceschanged = loadVoices; }
-function pickVoice(){
-  if (!voices.length) loadVoices();
-  const en = voices.filter(v => /^en[-_]?/i.test(v.lang)), us = en.filter(v => /en[-_]US/i.test(v.lang));
-  return us.find(v => v.localService) || us[0] || en.find(v => v.localService) || en[0] || null;
-}
-function speechHelp(){
-  if (speechWarned) return; speechWarned = true;
-  toast(INAPP ? '🔇 카톡·앱 안에서는 소리가 안 나와요. 크롬이나 사파리로 열어 주세요' : '🔇 소리가 안 나오면 무음 모드와 볼륨을 확인해 주세요');
-}
-function speak(text, rate=0.85){
-  if (window.AndroidTTS) { try { AndroidTTS.speak(String(text), rate); return; } catch(e){} }
-  if (!SS) { speechHelp(); return; }
-  const go = () => {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US'; u.rate = rate; u.pitch = 1; u.volume = 1;
-    const v = pickVoice(); if (v) u.voice = v;
-    u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') speechHelp(); };
-    window._u = u; SS.speak(u); if (SS.paused) SS.resume();
-  };
-  if (SS.speaking || SS.pending) { SS.cancel(); setTimeout(go, 150); } else go();
-  if (INAPP) speechHelp();
-}
-const VOICE_HOST = 'https://engkor.duckdns.org/';
-// 문장은 구글 목소리(voice_g) 파일 → 없으면 폰 목소리. 단어를 누르면 매일 영단어 목소리로 읽어 줘요
-const VOICES = [
-  { id:'gf',  dir:'voice_gf', icon:'👩‍🏫', name:'Kore 목소리', desc:'여자 · 구글 AI 원어민' },
-  { id:'g',   dir:'voice_g',  icon:'👨‍🏫', name:'Charon 목소리', desc:'남자 · 구글 AI 원어민' },
-  { id:'tts', dir:'',        icon:'📱', name:'폰 기본 목소리', desc:'휴대폰에 들어 있는 음성 (인터넷 없이도 가능)' }
-];
-const WORD_DIR = { f:'voice', m:'voice_m', g:'voice_g', gf:'voice_gf' };
-let voicePick = (() => { try { return localStorage.getItem('voicePick') || 'f'; } catch(e) { return 'f'; } })();   // 영단어 앱과 같은 설정
-// 영단어 앱 설정과 함께 씀: 여자(f) ↔ 구글 여자(gf), 남자(m)·구글(g) ↔ 구글 남자(g)
-const sentPick = () => voicePick === 'tts' ? 'tts' : (voicePick === 'f' || voicePick === 'gf') ? 'gf' : 'g';
-const voiceMiss = new Set();
-let voiceAudio = null;
-function stopAudio(){ if (SS && (SS.speaking || SS.pending)) SS.cancel(); if (voiceAudio) { voiceAudio.pause(); voiceAudio.onerror = null; voiceAudio = null; } }
-function playFile(url, rate, fallback){
-  stopAudio();
-  if (voiceMiss.has(url)) return fallback();
-  const a = new Audio(url); voiceAudio = a; a.playbackRate = rate; let done = false;
-  const fail = () => { if (done) return; done = true; voiceMiss.add(url); if (voiceAudio === a) fallback(); };
-  a.onerror = fail;
-  try { const p = a.play(); if (p && p.catch) p.catch(e => { if (e && e.name === 'NotAllowedError') { done = true; fallback(); } else fail(); }); } catch(e) { fail(); }
-}
-// 문장 읽기
-function saySent(si,l,d,slow){
-  const s = sentOf(si,l,d); if (!s) return;
-  const p = sentPick(), tts = () => speak(s[0], slow ? 0.55 : 0.85);
-  if (p === 'tts') { stopAudio(); return tts(); }
-  // 고른 목소리 → 파일이 없으면 폰 목소리
-  const dirs = p === 'gf' ? ['voice_gf','voice_g'] : ['voice_g','voice_gf'], rate = slow ? 0.7 : 1;
-  const day0 = d, url = dir => VOICE_HOST + dir + '/' + vkey(si,l,day0) + '.mp3';
-  playFile(url(dirs[0]), rate, tts);   // 파일이 없으면 바로 폰 목소리
-}
-// 단어 하나 읽기 (매일 영단어 목소리 그대로)
-function sayWord(w){
-  w = String(w).toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9']+$/g,'');
-  const k = w.replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,''); if (!k) return;
-  const dir = voicePick === 'tts' ? '' : (WORD_DIR[voicePick] || 'voice');
-  if (!dir) { stopAudio(); return speak(w); }
-  playFile(VOICE_HOST + dir + '/' + k + '.mp3', 1, () => speak(w));   // 파일이 없으면 바로 폰 목소리
-}
-window.saySent = saySent; window.sayWord = sayWord;
-// 문장 카드의 3명 목소리 버튼 (Kore · Charon · 폰 기본) + 🐢 천천히 스위치
-let slowOn = store.get('sslow', false);
-window.toggleSlow = () => { slowOn = !slowOn; store.set('sslow', slowOn); renderCard(); toast(slowOn ? '🐢 천천히 읽어 줄게요' : '🐇 보통 빠르기로 읽어 줄게요'); };
-// 단어 하나를 고른 사람 목소리로 (파일이 없으면 폰 목소리)
-window.wordAs = (w, who) => {
-  w = String(w).toLowerCase(); const k = w.replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,''); if (!k) return;
-  const tts = () => speak(w, slowOn ? 0.55 : 0.85), rate = slowOn ? 0.7 : 1;
-  if (who === 'tts') { stopAudio(); return tts(); }
-  playFile(VOICE_HOST + (who === 'gf' ? 'voice_gf' : 'voice_g') + '/' + k + '.mp3', rate, tts);   // 파일이 없으면 바로 폰 목소리
-};
-window.sayAs = (si,l,d,who) => {
-  const s = sentOf(si,l,d); if (!s) return;
-  const tts = () => speak(s[0], slowOn ? 0.55 : 0.85);
-  if (who === 'tts') { stopAudio(); return tts(); }
-  playFile(VOICE_HOST + (who === 'gf' ? 'voice_gf' : 'voice_g') + '/' + vkey(si,l,d) + '.mp3', slowOn ? 0.7 : 1, tts);
-};
-function voiceRender(){
-  const cur = sentPick();
-  voiceList.innerHTML = VOICES.map(v => `
-    <div data-v="${v.id}" class="flex items-center gap-3 p-3 rounded-2xl border-2 cursor-pointer ${v.id === cur ? 'border-emerald-400 bg-emerald-50' : 'border-slate-100 bg-white'}">
-      <span class="text-2xl">${v.icon}</span>
-      <div class="flex-1 min-w-0"><div class="font-black text-sm text-slate-700">${v.name} ${v.id === cur ? '<span class="text-emerald-500">✔</span>' : ''}</div>
-      <div class="text-[11px] font-bold text-slate-400 truncate">${v.desc}</div></div>
-      <button data-play="${v.id}" class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 font-black bounce shrink-0">▶</button>
-    </div>`).join('') + `<p class="text-[10px] font-bold text-slate-400 px-1">💡 문장 속 단어를 누르면 매일 영단어 목소리로 단어만 읽어 줘요</p>`;
-}
-function voiceTry(id){ const s = sentOf(st,lv,dayIndex(mon,day)); const old = voicePick; voicePick = id; if (s) saySent(st,lv,dayIndex(mon,day)); else speak('Nice to meet you!'); voicePick = old; }
-function voiceOpen(){ voiceRender(); voiceModal.classList.remove('hidden'); }
-function voiceCloseFn(){ voiceModal.classList.add('hidden'); }
-btnVoice.onclick = voiceOpen; voiceClose.onclick = voiceCloseFn;
-voiceOk.onclick = () => { voiceCloseFn(); const v = VOICES.find(x => x.id === sentPick()); toast(`${v.icon} ${v.name}로 읽어요`); };
-voiceModal.onclick = e => { if (e.target === voiceModal) voiceCloseFn(); };
-voiceList.onclick = e => {
-  const pb = e.target.closest('[data-play]'); if (pb) { e.stopPropagation(); voiceTry(pb.dataset.play); return; }
-  const opt = e.target.closest('[data-v]'); if (!opt) return;
-  const v = opt.dataset.v;
-  if (v === 'tts') voicePick = 'tts';
-  else if (v === 'gf') { if (voicePick !== 'f' && voicePick !== 'gf') voicePick = 'f'; }   // 영단어 앱도 여자 목소리로
-  else if (voicePick !== 'm' && voicePick !== 'g') voicePick = 'g';        // 남자: 영단어 앱의 남자 설정은 그대로
-  try { localStorage.setItem('voicePick', voicePick); } catch(e) {}
-  voiceRender(); voiceTry(sentPick());
-};
-
-// ---------- 익힘 ----------
-// 상단 카드에서 익혔어요 → 그다음 아직 안 익힌 날 문장으로 넘어감
-function goNext(d){
-  for (let j=d+1; j<365; j++) {
-    if (sentOf(st,lv,j) && !memo.has(sid(st,lv,j))) {
-      const [m,dd] = idxToMD(j); mon = m; day = dd; reviewShown = 5; renderAll();
-      topScroll();
-      toast(`✔️ 익혔어요! 다음은 ${m}월 ${dd}일 문장`); return true;
-    }
-  }
-  return false;
-}
-window.toggleMemo = (si,l,d,el) => {
-  if (!auth) return openLogin('로그인하면 익힌 문장을 저장할 수 있어요 😊', true);
-  const k = sid(si,l,d);
-  const isTop = si===st && l===lv && d===dayIndex(mon,day);
-  const done = () => { const on = !memo.has(k); if (on) memo.add(k); else memo.delete(k); store.set(memoKey(), [...memo]); queueSync(k, on);
-    if (on && isTop && goNext(d)) return;
-    renderAll(); if (on) toast('✔️ 익혔어요!'); };
-  const card = el && el.closest('[data-card]');
-  if (card && !memo.has(k)) { card.classList.add('bye'); setTimeout(done, 320); } else done();
-};
-
-// 문장을 단어별로 눌러 들을 수 있게
-function wordSpans(text, big){
-  return text.split(' ').map(w => /[a-z]/i.test(w) ? `<span class="wd" onclick="sayWord('${esc(w).replace(/'/g,"\\'")}');this.classList.add('on');setTimeout(()=>this.classList.remove('on'),300)">${esc(w)}</span>` : esc(w)).join(' ');
-}
-function renderStages(){
-  stageTabs.innerHTML = STAGES.map((s,i)=>`<button onclick="setStage(${i})" class="py-1.5 rounded-xl text-xs font-black bounce flex items-center justify-center gap-0.5 whitespace-nowrap ${i===st?s.color+' text-white shadow-md':'bg-white text-slate-500 border border-slate-200'}"><span class="text-sm leading-none">${s.emoji}</span>${s.name}</button>`).join('');
-  levelTabs.innerHTML = STAGES[st].levels.map((l,i)=>`<button onclick="setLevel(${i})" class="px-3 py-1 rounded-full text-xs font-black whitespace-nowrap bounce ${i===lv?'bg-slate-800 text-white':'bg-white text-slate-500 border border-slate-200'}">${l}</button>`).join('');
-}
-function renderProgress(){
-  const s = STAGES[st]; let n = 0;
-  for (let d=0; d<365; d++) if (memo.has(sid(st,lv,d))) n++;
-  progLabel.textContent = `${s.name} ${s.levels[lv]}`;
-  progNum.textContent = `${n} / 365`;
-  progBar.style.width = (n/365*100) + '%';
-}
-function renderMonths(){
-  monthTabs.innerHTML = Array.from({length:12},(_,i)=>i+1).map(m=>`<button onclick="setMonth(${m})" class="py-1.5 rounded-xl text-xs font-black bounce ${m===mon?'bg-indigo-500 text-white shadow':'bg-slate-100 text-slate-500'}">${m}월</button>`).join('');
-  const y = now.getFullYear(), first = new Date(y,mon-1,1).getDay(), dim = new Date(y,mon,0).getDate();
-  let h=''; for(let i=0;i<first;i++) h+='<div></div>';
-  for(let d=1; d<=dim; d++){
-    const isToday = (mon===now.getMonth()+1 && d===now.getDate()), sel = d===day, done = memo.has(sid(st,lv,dayIndex(mon,d)));
-    h += `<button onclick="setDay(${d})" class="aspect-square rounded-xl text-xs font-black bounce relative ${sel?'bg-amber-400 text-white shadow':monthAll?(done?'bg-amber-100 text-emerald-600 border-2 border-amber-300':'bg-amber-100 text-amber-700 border-2 border-amber-300'):done?'bg-emerald-50 text-emerald-600 border border-emerald-200':isToday?'bg-amber-50 text-amber-600 border-2 border-amber-300':'bg-slate-50 text-slate-600'}">${d}${isToday?'<span class="absolute -top-1 -right-1 text-[9px]">⭐</span>':''}${done?'<span class="absolute bottom-0 right-0.5 text-[8px]">✅</span>':''}</button>`;
-  }
-  dayGrid.innerHTML = h;
-}
-function renderCard(){
-  const s = STAGES[st], d = dayIndex(mon,day), S = sentOf(st,lv,d), W = weekOf(st,lv,d);
-  const isToday = (mon===now.getMonth()+1 && day===now.getDate());
-  dateLabel.textContent = `${mon}월 ${day}일`;
-  dayLabel.textContent = `${s.name} ${s.levels[lv]} · ${Math.floor(d/7)+1}주차 ${d%7+1}번째 문장`;
-  badge.textContent = isToday ? '오늘의 문장' : '선택한 날짜';
-  badge.className = 'text-[11px] font-black text-white px-3 py-1 rounded-full ' + (isToday?'bg-rose-400':'bg-slate-400');
-  if (!S) { cards.innerHTML = `<div class="text-center py-10 text-sm font-bold text-slate-400">${data(st) ? '이 학년 문장은 준비 중이에요 🛠️' : '문장을 불러오는 중...'}</div>`; return; }
-  const k = sid(st,lv,d), done = memo.has(k);
-  cards.innerHTML = `
-    ${W ? `<div class="rounded-2xl bg-violet-50 border border-violet-100 px-3 py-2 flex items-center gap-2">
-      <span class="text-[10px] font-black text-white bg-violet-500 px-2 py-0.5 rounded-full shrink-0">${Math.floor(d/7)+1}주 패턴</span>
-      <span class="eng font-bold text-violet-700 text-sm">${esc(W[0])}</span><span class="text-[11px] font-bold text-violet-400 truncate">${esc(W[1])}</span></div>` : ''}
-    <div data-card class="pop rounded-3xl ${done?'bg-slate-50 border-slate-200':'bg-gradient-to-b from-amber-50 to-white border-amber-100'} border-2 p-3.5 flex flex-col items-center gap-2.5">
-      <div class="text-6xl leading-none wob">${S[2]||'💬'}</div>
-      <div class="eng text-2xl sm:text-3xl font-semibold text-slate-700 text-center leading-snug">${wordSpans(S[0])}</div>
-      <div class="text-base font-black text-slate-600 text-center leading-snug">${esc(S[1])}</div>
-      <div class="text-[10px] font-bold text-slate-300 -mt-1">단어를 누르면 그 단어만 읽어 줘요</div>
-      <div class="w-full flex gap-1.5">
-        <button onclick="sayAs(${st},${lv},${d},'gf')" class="flex-1 py-2 rounded-2xl bg-gradient-to-b from-pink-400 to-rose-500 text-white font-black bounce shadow flex flex-col items-center leading-tight"><span class="text-2xl">👩‍🏫</span><span class="text-[11px]">Kore</span></button>
-        <button onclick="sayAs(${st},${lv},${d},'g')" class="flex-1 py-2 rounded-2xl bg-gradient-to-b from-sky-400 to-indigo-500 text-white font-black bounce shadow flex flex-col items-center leading-tight"><span class="text-2xl">👨‍🏫</span><span class="text-[11px]">Charon</span></button>
-        <button onclick="sayAs(${st},${lv},${d},'tts')" class="flex-1 py-2 rounded-2xl bg-gradient-to-b from-amber-300 to-orange-400 text-white font-black bounce shadow flex flex-col items-center leading-tight"><span class="text-2xl">🧑</span><span class="text-[11px]">폰 목소리</span></button>
-        <button onclick="toggleSlow()" class="w-14 py-2 rounded-2xl font-black bounce flex flex-col items-center leading-tight ${slowOn?'bg-emerald-500 text-white shadow':'bg-slate-100 text-slate-400'}"><span class="text-2xl">🐢</span><span class="text-[11px]">${slowOn?'천천히':'보통'}</span></button>
+<!-- 📈 코인 시세 차트 모달 -->
+<div class="modal-bg" id="coin-chart-modal">
+  <div class="modal-box" style="max-width:500px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;">📈 코인 일차트</h3>
+      <button class="close-btn" onclick="closeModal('coin-chart-modal')">×</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px 14px;margin-bottom:12px;">
+      <div>
+        <div style="font-size:12px;color:#94a3b8;">종목명</div>
+        <div style="font-size:16px;font-weight:900;color:#facc15;">🪙 코인</div>
       </div>
-      <button onclick="toggleMemo(${st},${lv},${d},this)" class="w-full py-2.5 rounded-2xl ${done?'bg-slate-200 text-slate-500':'bg-gradient-to-r from-emerald-400 to-teal-500 text-white shadow'} font-black bounce">${done?'↩️ 다시 익히기':'✔️ 익혔어요'}</button>
-    </div>`;
-}
-function renderWeek(){
-  if (monthAll) { weekBox.classList.remove('hidden'); return renderMonthList(); }
-  const d = dayIndex(mon,day), w = Math.floor(d/7), W = weekOf(st,lv,d);
-  if (!W) { weekBox.classList.add('hidden'); return; }
-  weekBox.classList.remove('hidden');
-  const a = w*7, b = Math.min(a+7, 365), last = d === b-1;
-  weekBox.innerHTML = `
-    ${last ? `<div class="rounded-2xl bg-amber-100 text-amber-700 text-xs font-black px-3 py-2">🎉 이번 주 마지막 날! 이번 주 문장을 시험으로 복습해 봐요</div>` : ''}
-    <button onclick="weekQuiz(${a},${d})" class="py-2.5 rounded-2xl ${last?'bg-rose-500 text-white shadow':'bg-rose-50 text-rose-500'} text-sm font-black bounce">📝 이번 주 문장 시험 (${d-a+1}문제)</button>`;
-}
-function renderReview(){
-  if (!data(st)) return;
-  const idx = monthAll ? dayIndex(mon,1) : dayIndex(mon,day), list = [];
-  for (let i=idx-1; i>=0; i--) { const S = sentOf(st,lv,i); if (S && !memo.has(sid(st,lv,i))) list.push([S,i]); }
-  reviewCount.textContent = `${list.length}개`;
-  reviewBox.classList.toggle('hidden', !list.length);
-  reviewList.innerHTML = list.slice(0, reviewShown).map(([S,i]) => `
-    <div data-card class="flex items-center gap-2 p-2 rounded-2xl bg-slate-50 border border-slate-100">
-      <span class="text-xl w-7 text-center">${S[2]||'💬'}</span>
-      <div class="flex-1 min-w-0"><div class="eng font-semibold text-slate-700 leading-tight">${esc(S[0])}</div><div class="text-[11px] font-bold text-slate-500 truncate">${esc(S[1])}</div></div>
-      <span class="text-[9px] font-bold text-slate-300">${mdOf(i)}</span>
-      <button onclick="saySent(${st},${lv},${i})" class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 bounce shrink-0">🔊</button>
-      <button onclick="toggleMemo(${st},${lv},${i},this)" class="px-2.5 h-9 rounded-xl bg-emerald-500 text-white text-[11px] font-black bounce shrink-0">✔️ 익힘</button>
-    </div>`).join('');
-  btnMore.classList.toggle('hidden', list.length <= reviewShown);
-}
+      <div style="text-align:right;">
+        <div style="font-size:18px;font-weight:900;color:#4ade80;" id="chart-current-usd">$183,100</div>
+        <div style="font-size:12px;font-weight:700;" id="chart-change-pct">0.00%</div>
+      </div>
+    </div>
+    <div style="position:relative;height:240px;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:10px;">
+      <canvas id="coin-chart-canvas"></canvas>
+    </div>
+    <button class="action btn-secondary" style="width:100%;margin-top:12px;" onclick="closeModal('coin-chart-modal')">닫기</button>
+  </div>
+</div>
 
-// ---------- 한 달 전체 보기 ----------
-let showDoneM = store.get('sshowDone', false);   // 한 달 보기에서 익힌 문장도 보기
-function renderMonthList(){
-  const s = STAGES[st], a = dayIndex(mon,1), n = MD[mon-1];
-  if (!data(st)) { weekBox.innerHTML = `<div class="text-center py-6 text-sm font-bold text-slate-400">문장을 불러오는 중...</div>`; return; }
-  let done = 0, rows = '', lastW = -1;
-  for (let i=a; i<a+n; i++) {
-    const S = sentOf(st,lv,i); if (!S) continue;
-    const k = memo.has(sid(st,lv,i)); if (k) done++;
-    if (k && !showDoneM) continue;
-    const w = Math.floor(i/7), W = weekOf(st,lv,i);
-    if (w !== lastW && W) { lastW = w; rows += `<div class="flex items-center gap-2 mt-1"><span class="text-[10px] font-black text-white bg-violet-500 px-2 py-0.5 rounded-full shrink-0">${w+1}주</span><span class="eng font-bold text-violet-700 text-xs truncate">${esc(W[0])}</span><span class="text-[10px] font-bold text-violet-400 truncate">${esc(W[1])}</span></div>`; }
-    const dd = i-a+1, isToday = (mon===now.getMonth()+1 && dd===now.getDate()), sel = dd===day;
-    rows += `<div data-card class="flex items-center gap-2 p-2 rounded-2xl ${sel?'bg-amber-50 border-2 border-amber-300':k?'bg-emerald-50/60 border border-emerald-100':'bg-slate-50 border border-slate-100'}">
-      <button onclick="pickDay(${dd})" class="w-9 shrink-0 text-center bounce"><div class="text-[10px] font-black ${isToday?'text-rose-500':'text-slate-400'}">${mon}/${dd}</div><div class="text-lg leading-none">${S[2]||'💬'}</div></button>
-      <div class="flex-1 min-w-0" onclick="pickDay(${dd})"><div class="eng font-semibold text-slate-700 leading-tight">${esc(S[0])}</div><div class="text-[11px] font-bold text-slate-500 truncate">${esc(S[1])}</div></div>
-      <button onclick="saySent(${st},${lv},${i})" class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 bounce shrink-0">🔊</button>
-      <button onclick="monthMemo(${i},this)" class="w-9 h-9 rounded-xl ${k?'bg-emerald-500 text-white':'bg-white border border-slate-200 text-slate-300'} font-black bounce shrink-0">✓</button>
-    </div>`;
-  }
-  if (!rows) rows = `<div class="pop text-center py-6 rounded-2xl bg-emerald-50 border-2 border-emerald-200"><div class="text-4xl mb-1">🎉</div><div class="font-black text-emerald-600 text-sm">${mon}월 문장을 모두 익혔어요!</div></div>`;
-  weekBox.innerHTML = `
-    <div class="flex items-center justify-between gap-2">
-      <div><h2 class="font-black text-base text-indigo-600">📅 ${mon}월 전체</h2><div class="text-[11px] font-bold text-slate-400">${s.name} ${s.levels[lv]} · ${n}문장</div></div>
-      <button onclick="toggleShowDone()" class="px-3 py-2 rounded-2xl text-xs font-black bounce whitespace-nowrap ${showDoneM?'bg-emerald-500 text-white shadow':'bg-emerald-50 text-emerald-600 border border-emerald-200'}">${showDoneM?'🙈 완료 숨기기':`👀 완료 보기 (${done})`}</button>
+<!-- 🏆 글로벌 명성 · 자산 랭킹 모달 -->
+<div class="modal-bg" id="ranking-modal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 style="margin:0;">🏆 글로벌 명성 · 자산 랭킹</h3>
+      <button class="close-btn" onclick="closeModal('ranking-modal')">×</button>
     </div>
-    <div class="flex items-center gap-3 rounded-2xl bg-indigo-50 border border-indigo-100 px-3 py-2">
-      <div class="flex-1"><div class="text-xs font-black text-indigo-600">${mon}월에 익힌 문장</div>
-      <div class="h-2.5 bg-white rounded-full overflow-hidden mt-1"><div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500" style="width:${n?done/n*100:0}%"></div></div></div>
-      <div class="text-sm font-black text-emerald-600 whitespace-nowrap">${done} / ${n}</div>
+    <div id="ranking-my-summary" style="background:#0f172a;border:1px solid #38bdf8;border-radius:9px;padding:9px 12px;margin-bottom:10px;font-size:12.5px;"></div>
+    <div id="ranking-list" style="max-height:54dvh;overflow-y:auto;"></div>
+    <button class="action btn-secondary" style="width:100%;margin-top:8px;" onclick="closeModal('ranking-modal')">닫기</button>
+  </div>
+</div>
+
+<!-- ✈️ 이동수단 선택 모달 -->
+<div class="modal-bg" id="travel-modal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h3 style="margin:0;">🧭 이동수단 선택</h3>
+      <button class="close-btn" onclick="closeModal('travel-modal')">×</button>
     </div>
-    ${rows}
-    <button onclick="monthQuiz()" class="mt-1 py-3 rounded-2xl bg-rose-500 text-white font-black shadow bounce">📝 ${mon}월 문장 시험 (${n}문제)</button>`;
-}
-window.toggleShowDone = () => { showDoneM = !showDoneM; store.set('sshowDone', showDoneM); renderWeek(); };
-window.pickDay = d => { day = d; renderAll(); topScroll(); };
-window.monthMemo = (i, el) => {
-  if (!auth) return openLogin('로그인하면 익힌 문장을 저장할 수 있어요 😊', true);
-  const k = sid(st,lv,i), on = !memo.has(k);
-  const isTop = i===dayIndex(mon,day);
-  const done = () => { if (on) memo.add(k); else memo.delete(k); store.set(memoKey(), [...memo]); queueSync(k, on);
-    if (on && isTop) { for (let j=i+1; j<dayIndex(mon,MD[mon-1])+1; j++) if (sentOf(st,lv,j) && !memo.has(sid(st,lv,j))) { day = idxToMD(j)[1]; break; } }
-    renderAll(); };
-  const row = el && el.closest('[data-card]');
-  if (on && !showDoneM && row) { row.classList.add('bye'); setTimeout(done, 320); } else done();
-};
-window.monthQuiz = () => {
-  const a = dayIndex(mon,1), list = [];
-  for (let i=a; i<a+MD[mon-1]; i++) { const s = sentOf(st,lv,i); if (s) list.push({ s, si:st, l:lv, d:i }); }
-  quiz.classList.remove('hidden'); document.body.style.overflow='hidden';
-  qBegin(shuffle(list), `${STAGES[st].name} ${STAGES[st].levels[lv]} · ${mon}월`);
-};
-function renderAll(){ renderStages(); renderProgress(); renderMonths(); renderCard(); renderWeek(); renderReview(); }
-function go(){ loadStage(st).then(() => { if (autoToday) { autoToday = false; goToday(); } else renderAll(); }); renderAll(); }
-window.setStage = i => { st=i; lv=0; reviewShown=5; store.set('sstage',st); store.set('slevel',lv); go(); };
-window.setLevel = i => { lv=i; reviewShown=5; store.set('slevel',lv); go(); };
-window.setMonth = m => {
-  if (m!==mon) {   // 이번 달이면 오늘, 다른 달이면 그 달에서 아직 안 익힌 첫날
-    if (m===now.getMonth()+1) day = now.getDate();
-    else { const a = dayIndex(m,1); day = 1; for (let j=a; j<a+MD[m-1]; j++) if (sentOf(st,lv,j) && !memo.has(sid(st,lv,j))) { day = j-a+1; break; } }
+    <div id="travel-route-info" style="font-size:12.5px;color:#cbd5e1;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;"></div>
+    <div class="transport-grid" id="travel-options"></div>
+    <button class="action btn-secondary" style="width:100%;" onclick="closeModal('travel-modal')">취소</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const GOOGLE_CLIENT_ID = '77867521267-dk5opv8e2n1t8ul9a2tffb8b294htsmq.apps.googleusercontent.com';
+  const SERVER_ORIGIN = 'https://02826k.duckdns.org';
+  const API = SERVER_ORIGIN + '/api/landrich';
+  const TOKEN_KEY = 'landrich_google_token';
+  let COIN_USD = 183100;
+  const WORLD_GEOJSON_URL = 'https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json';
+
+  // 게임 중앙 커스텀 알림/확인 모달 함수 (웹 기본 alert/confirm 완전 대체)
+  function gameAlert(msg, title = '알림', icon = '🌍') {
+    return new Promise(resolve => {
+      const bg = document.getElementById('game-dialog-bg');
+      document.getElementById('gd-icon').textContent = icon;
+      document.getElementById('gd-title').textContent = title;
+      document.getElementById('gd-msg').textContent = msg;
+      const btns = document.getElementById('gd-btns');
+      btns.innerHTML = `<button class="gd-btn-ok" id="gd-ok-btn">확인</button>`;
+      bg.classList.add('open');
+      document.getElementById('gd-ok-btn').onclick = () => {
+        playSfx('click');
+        bg.classList.remove('open');
+        resolve(true);
+      };
+    });
   }
-  mon=m; monthAll=true; day=Math.min(day, MD[m-1]); reviewShown=5; renderAll(); topScroll(); };
-window.setDay = d => { day=d; monthAll=false; reviewShown=5; renderAll(); topScroll(); };
-// 오늘 버튼 (앱을 처음 열 때도): 오늘 문장을 아직 안 익혔으면 → 오늘
-// 이미 익혔으면 → 유치원 4~5살 1월 1일부터 차례로 찾아서 가장 처음 안 익힌 날
-let autoToday = true;
-const needS = (si,l,i) => { const D = data(si); return !!(D && D.s[l*365+i]) && !memo.has(sid(si,l,i)); };
-async function goToday(){
-  const t = dayIndex(now.getMonth()+1, now.getDate());
-  await loadStage(st);
-  let tgt = [st, lv, t];
-  if (!needS(st, lv, t)) {
-    tgt = null;
-    for (let si=0; si<STAGES.length && !tgt; si++) {
-      await loadStage(si);
-      for (let l=0; l<STAGES[si].levels.length && !tgt; l++) for (let i=0; i<365; i++) if (needS(si,l,i)) { tgt = [si,l,i]; break; }
+
+  function gameConfirm(msg, title = '확인', icon = '❓') {
+    return new Promise(resolve => {
+      const bg = document.getElementById('game-dialog-bg');
+      document.getElementById('gd-icon').textContent = icon;
+      document.getElementById('gd-title').textContent = title;
+      document.getElementById('gd-msg').textContent = msg;
+      const btns = document.getElementById('gd-btns');
+      btns.innerHTML = `
+        <button class="gd-btn-cancel" id="gd-cancel-btn">취소</button>
+        <button class="gd-btn-ok" id="gd-yes-btn">확인</button>
+      `;
+      bg.classList.add('open');
+      document.getElementById('gd-cancel-btn').onclick = () => {
+        playSfx('click');
+        bg.classList.remove('open');
+        resolve(false);
+      };
+      document.getElementById('gd-yes-btn').onclick = () => {
+        playSfx('click');
+        bg.classList.remove('open');
+        resolve(true);
+      };
+    });
+  }
+
+  const ISO3_TO_ISO2 = {
+    KOR:'KR',PRK:'KP',JPN:'JP',CHN:'CN',TWN:'TW',MNG:'MN',VNM:'VN',THA:'TH',IDN:'ID',PHL:'PH',
+    MYS:'MY',MMR:'MM',KHM:'KH',LAO:'LA',IND:'IN',PAK:'PK',BGD:'BD',NPL:'NP',LKA:'LK',KAZ:'KZ',
+    UZB:'UZ',TKM:'TM',KGZ:'KG',TJK:'TJ',AFG:'AF',SAU:'SA',ARE:'AE',TUR:'TR',IRN:'IR',IRQ:'IQ',
+    ISR:'IL',JOR:'JO',SYR:'SY',OMN:'OM',YEM:'YE',KWT:'KW',QAT:'QA',USA:'US',CAN:'CA',GRL:'GL',
+    MEX:'MX',CUB:'CU',GTM:'GT',HND:'HN',NIC:'NI',PAN:'PA',CRI:'CR',BRA:'BR',ARG:'AR',CHL:'CL',
+    PER:'PE',COL:'CO',VEN:'VE',ECU:'EC',BOL:'BO',PRY:'PY',URY:'UY',GUY:'GY',SUR:'SR',GBR:'GB',
+    IRL:'IE',FRA:'FR',DEU:'DE',ITA:'IT',ESP:'ES',PRT:'PT',NLD:'NL',BEL:'BEL',CHE:'CH',AUT:'AT',
+    POL:'PL',CZE:'CZ',SVK:'SK',HUN:'HU',ROU:'RO',BGR:'BG',SRB:'RS',HRV:'HR',GRC:'GR',SWE:'SE',
+    NOR:'NO',FIN:'FI',DNK:'DK',ISL:'IS',LTU:'LT',LVA:'LV',EST:'EE',UKR:'UA',BLR:'BY',RUS:'RU',
+    EGY:'EG',MAR:'MA',DZA:'DZ',TUN:'TN',LBY:'LY',SDN:'SD',SSD:'SS',MRT:'MR',MLI:'ML',NER:'NE',
+    TCD:'TD',SEN:'SN',GIN:'GN',CIV:'CI',BFA:'BF',GHA:'GH',NGA:'NG',CMR:'CM',CAF:'CF',GAB:'GA',
+    COG:'CG',COD:'CD',UGA:'UG',KEN:'KE',ETH:'ET',SOM:'SO',TZA:'TZ',AGO:'AO',ZMB:'ZM',MWI:'MW',
+    MOZ:'MZ',ZWE:'ZW',BWA:'BW',NAM:'NA',ZAF:'ZA',MDG:'MG',AUS:'AU',NZL:'NZ',PNG:'PG',ATA:'AQ'
+  };
+
+  const COUNTRY_CONTINENT = {
+    KOR:'AS',PRK:'AS',JPN:'AS',CHN:'AS',TWN:'AS',MNG:'AS',VNM:'AS',THA:'AS',IDN:'AS',PHL:'AS',
+    MYS:'AS',MMR:'AS',KHM:'AS',LAO:'AS',IND:'AS',PAK:'AS',BGD:'AS',NPL:'AS',LKA:'AS',KAZ:'AS',
+    UZB:'AS',TKM:'AS',KGZ:'AS',TJK:'AS',AFG:'AS',SAU:'SA_ME',ARE:'AS',TUR:'AS',IRN:'AS',IRQ:'AS',
+    ISR:'AS',JOR:'AS',SYR:'AS',OMN:'AS',YEM:'AS',KWT:'AS',QAT:'AS',
+    USA:'NA',CAN:'NA',GRL:'NA',MEX:'NA',CUB:'NA',GTM:'NA',HND:'NA',NIC:'NA',PAN:'NA',CRI:'NA',
+    BRA:'SA',ARG:'SA',CHL:'SA',PER:'SA',COL:'SA',VEN:'SA',ECU:'SA',BOL:'SA',PRY:'SA',URY:'SA',GUY:'SA',SUR:'SA',
+    GBR:'EU',IRL:'EU',FRA:'EU',DEU:'EU',ITA:'EU',ESP:'EU',PRT:'EU',NLD:'EU',BEL:'EU',CHE:'EU',AUT:'EU',
+    POL:'EU',CZE:'EU',SVK:'EU',HUN:'EU',ROU:'EU',BGR:'EU',SRB:'EU',HRV:'EU',GRC:'EU',SWE:'EU',
+    NOR:'EU',FIN:'EU',DNK:'EU',ISL:'EU',LTU:'EU',LVA:'EU',EST:'EU',UKR:'EU',BLR:'EU',RUS:'EU',
+    EGY:'AF',MAR:'AF',DZA:'AF',TUN:'AF',LBY:'AF',SDN:'AF',SSD:'AF',MRT:'AF',MLI:'AF',NER:'AF',
+    TCD:'AF',SEN:'AF',GIN:'AF',CIV:'AF',BFA:'AF',GHA:'AF',NGA:'AF',CMR:'AF',CAF:'AF',GAB:'AF',
+    COG:'AF',COD:'AF',UGA:'AF',KEN:'AF',ETH:'AF',SOM:'AF',TZA:'AF',AGO:'AF',ZMB:'AF',MWI:'AF',
+    MOZ:'AF',ZWE:'AF',BWA:'AF',NAM:'AF',ZAF:'AF',MDG:'AF',
+    AUS:'OC',NZL:'OC',PNG:'OC',ATA:'AN'
+  };
+  COUNTRY_CONTINENT.SAU = 'AS';
+  const ISLAND_COUNTRIES = new Set(['JPN','TWN','IDN','PHL','LKA','GBR','IRL','ISL','CUB','MDG','AUS','NZL','PNG','GRL','ATA']);
+  const CONTINENT_NAMES = { AS:'아시아', EU:'유럽', NA:'북아메리카', SA:'남아메리카', AF:'아프리카', OC:'오세아니아', AN:'남극' };
+
+  function getFlagEmoji(iso3) {
+    const iso2 = ISO3_TO_ISO2[iso3];
+    if (!iso2 || iso2.length !== 2) return '🏳️';
+    return String.fromCodePoint(...[...iso2.toUpperCase()].map(c => 127397 + c.charCodeAt(0)));
+  }
+
+  const I18N = {
+    ko: {
+      title:'랜드리치', myLoc:'📍 내위치', world:'🌐 세계전도', shop:'🛒 상점', duel:'🎲 12:00 대결',
+      startBanner:'처음 오셨군요! 지도에서 시작할 국가를 선택하면 그 나라 국민이 되어 수도에 자동 정착합니다',
+      lgMine:'내 국가', lgEnemy:'상대/AI 국가 (주황)', lgNeutral:'중립 국가 (초록)',
+      settings:'⚙️ 게임 환경 설정', sfx:'🔊 효과음 (SFX)', bgm:'🎵 배경음 (BGM)', lang:'🌐 언어 선택',
+      shopTitle:'🛒 글로벌 상점', logout:'로그아웃', close:'닫기',
+      status:'대통령 현황', borderType:'지리적 위치 구분', price:'국가 시세', income:'일일 예상 수익', duelBet:'현재 대결 배팅 코인',
+      adj:'육지 인접국', travel:'✈️ 이 국가로 이동하기', here:'📍 현재 방문 중',
+      startChooseBtn:'🚩 이 국가 국민으로 시작하기 (수도 자동 정착 · 무료)',
+      claimBtn:'🏳️ 인접 중립국 대통령 취임하기', adjOnly:'🚫 육지 국경이 붙어있는 바로 옆 나라만 대통령 취임 가능',
+      myLand:'👑 내가 통치 중인 국가', duelBtn:'🎲 12:00 주사위 정복 대결 신청'
+    },
+    en: {
+      title:'LandRich', myLoc:'📍 My Loc', world:'🌐 World', shop:'🛒 Shop', duel:'🎲 12:00 Duel',
+      startBanner:'Welcome! Choose any country on the map to become its citizen and settle in its capital.',
+      lgMine:'My Country', lgEnemy:'Enemy/AI (Orange)', lgNeutral:'Neutral (Green)',
+      settings:'⚙️ Game Settings', sfx:'🔊 Sound Effects (SFX)', bgm:'🎵 Background Music (BGM)', lang:'🌐 Language',
+      shopTitle:'🛒 Global Shop', logout:'Logout', close:'Close',
+      status:'Status', borderType:'Proximity', price:'Country Value', income:'Est. Daily Income', duelBet:'Accumulated Duel Bet',
+      adj:'Land Neighbors', travel:'✈️ Travel Here', here:'📍 Currently Here',
+      startChooseBtn:'🚩 Start as Citizen Here (Auto Capital Settlement)',
+      claimBtn:'🏳️ Conquer Adjacent Neutral Country', adjOnly:'🚫 Only land-bordering neutral countries can be claimed',
+      myLand:'👑 Under Your Rule', duelBtn:'🎲 Challenge to 12:00 Dice Battle'
     }
-    if (!tgt) { tgt = [st, lv, t]; toast('🏆 모든 문장을 다 익혔어요!'); }
+  };
+
+  let curLang = localStorage.getItem('landrich_lang') || (navigator.language || 'ko').slice(0, 2);
+  if (!['ko','en','ja','zh','es','fr','de','pt','ru','ar','hi','vi'].includes(curLang)) curLang = 'en';
+
+  function t(key) {
+    const pack = I18N[curLang] || I18N.en;
+    return pack[key] || I18N.en[key] || key;
   }
-  const moved = tgt[0] !== st || tgt[1] !== lv || tgt[2] !== t;
-  st = tgt[0]; lv = tgt[1]; store.set('sstage', st); store.set('slevel', lv);
-  const [m,d] = idxToMD(tgt[2]); mon = m; day = d; monthAll = false; reviewShown = 5; renderAll();
-  topScroll();
-  if (moved) toast(`오늘 문장은 익혔어요 👍 ${STAGES[st].name} ${STAGES[st].levels[lv]} ${m}월 ${d}일 문장을 익혀 봐요`);
-}
-btnToday.onclick = () => { autoToday = false; goToday(); };
-btnMore.onclick = () => { reviewShown += 10; renderReview(); };
 
-// ---------- 패턴 목록 ----------
-function patOpen(){
-  const D = data(st); if (!D || !D.w[lv]) return toast('이 학년 문장은 준비 중이에요 🛠️');
-  const cur = Math.floor(dayIndex(mon,day)/7), todayW = Math.floor(dayIndex(now.getMonth()+1, now.getDate())/7);
-  patSub.textContent = `${STAGES[st].name} ${STAGES[st].levels[lv]} · 1년 ${D.w[lv].length}개 패턴 (일주일에 하나씩)`;
-  patList.innerHTML = D.w[lv].map((W,i) => {
-    let n = 0; for (let d=i*7; d<Math.min(i*7+7,365); d++) if (memo.has(sid(st,lv,d))) n++;
-    const [m,dd] = idxToMD(i*7);
-    return `<button onclick="patGo(${i})" class="w-full text-left flex items-center gap-2 p-2.5 rounded-2xl bounce ${i===cur?'bg-violet-100 border-2 border-violet-300':'bg-slate-50 border border-slate-100'}">
-      <span class="w-9 text-center text-[11px] font-black ${i===todayW?'text-rose-500':'text-slate-400'}">${i+1}주</span>
-      <div class="flex-1 min-w-0"><div class="eng font-bold text-slate-700 leading-tight truncate">${esc(W[0])}</div><div class="text-[11px] font-bold text-slate-400 truncate">${esc(W[1])} · ${m}/${dd}~</div></div>
-      ${n ? `<span class="text-[10px] font-black text-emerald-600">✅${n}</span>` : ''}${i===todayW?'<span class="text-[10px]">⭐</span>':''}</button>`;
-  }).join('');
-  patModal.classList.remove('hidden');
-  setTimeout(() => { const el = patList.children[cur]; if (el) el.scrollIntoView({block:'center'}); }, 30);
-}
-window.patGo = i => { const [m,d] = idxToMD(i*7); mon = m; day = d; monthAll = false; patModal.classList.add('hidden'); reviewShown=5; renderAll(); topScroll(); };
-btnPat.onclick = patOpen; patClose.onclick = () => patModal.classList.add('hidden');
-patModal.onclick = e => { if (e.target === patModal) patModal.classList.add('hidden'); };
-
-// ---------- 로그인 / 서버 저장 (영단어와 같은 서버, 문장 키는 s: 로 시작) ----------
-async function api(path, body){
-  const r = await fetch(API + path, { method: body ? 'POST' : 'GET',
-    headers: Object.assign({'Content-Type':'application/json'}, auth ? {Authorization:'Bearer '+auth.token} : {}),
-    body: body ? JSON.stringify(body) : undefined });
-  const j = await r.json().catch(()=>({}));
-  if (!r.ok) { const e = new Error(j.error || '서버 연결이 안 돼요'); e.status = r.status; throw e; }
-  return j;
-}
-function queueSync(k, on){ if (!auth) return; const p = store.get('spending', {}); p[k] = on; store.set('spending', p); flush(); }
-let flushing = false;
-async function flush(){
-  if (!auth || flushing) return;
-  const pend = store.get('spending', {}), ks = Object.keys(pend); if (!ks.length) return;
-  flushing = true;
-  try {
-    await api('/api/memo', { add: ks.filter(k=>pend[k]), del: ks.filter(k=>!pend[k]) });
-    const n2 = store.get('spending', {}); ks.forEach(k=>{ if (n2[k]===pend[k]) delete n2[k]; }); store.set('spending', n2);
-  } catch(e){ if (e.status===401) logout(true); }
-  flushing = false;
-  if (Object.keys(store.get('spending', {})).length && auth) setTimeout(flush, 15000);
-}
-async function pull(){
-  if (!auth) return;
-  try {
-    await flush();
-    const j = await api('/api/memo'), pend = store.get('spending', {});
-    memo = new Set((j.words||[]).filter(w => w.startsWith('s:')));
-    Object.keys(pend).forEach(k=> pend[k] ? memo.add(k) : memo.delete(k));
-    store.set(memoKey(), [...memo]); renderAll();
-  } catch(e){ if (e.status===401) logout(true); }
-}
-function askBox(o){
-  return new Promise(res => {
-    dlgEmoji.textContent = o.emoji || '🤔'; dlgTitle.textContent = o.title || ''; dlgMsg.textContent = o.msg || '';
-    dlgYes.textContent = o.ok || '확인'; dlgNo.textContent = o.cancel || '취소';
-    dlgYes.className = 'flex-1 py-3 rounded-2xl text-white font-black shadow bounce ' + (o.color || 'bg-rose-500');
-    dlg.classList.remove('hidden'); dlgBox.classList.remove('pop'); void dlgBox.offsetWidth; dlgBox.classList.add('pop');
-    const done = v => { dlg.classList.add('hidden'); dlgYes.onclick = dlgNo.onclick = dlg.onclick = null; res(v); };
-    dlgYes.onclick = () => done(true); dlgNo.onclick = () => done(false);
-    dlg.onclick = e => { if (e.target === dlg) done(false); };
-  });
-}
-let toastT; const toast_ = document.getElementById('toast');
-function toast(t){ toast_.textContent = t; toast_.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => toast_.classList.add('hidden'), 1800); }
-function renderUser(){ btnUser.textContent = auth ? '👤 ' + auth.nick : '🔑 로그인'; }
-function logout(expired){
-  if (auth) api('/api/logout', {}).catch(()=>{});
-  auth = null; store.set('auth', null); store.set('spending', {}); store.set('sqpending', []); store.set('sqplog', []); qReload();
-  memo = loadMemo(); renderUser(); renderAll();
-  if (!quiz.classList.contains('hidden') && !QZ) qRenderSetup();
-  if (expired) openLogin('다시 로그인해 주세요');
-}
-let signup = false;
-function setMode(){ lmTitle.textContent = signup ? '가입하기' : '로그인'; lmGo.textContent = signup ? '가입하고 시작!' : '로그인';
-  lmSwitch.textContent = signup ? '이미 있어요! 로그인하기' : '처음이에요! 가입하기'; lmMsg.textContent=''; }
-function openLogin(msg, info){ nickReady=false; signup=false; setMode(); lmMsg.textContent = msg||''; lmMsg.className = 'min-h-[18px] text-xs font-bold mb-2 ' + (info ? 'text-violet-500' : 'text-rose-500'); loginModal.classList.remove('hidden'); }
-window.openLogin = openLogin;
-btnUser.onclick = async () => {
-  if (!auth) return openLogin();
-  const nick = auth.nick;
-  if (await askBox({ emoji:'👋', title: nick + '님, 로그아웃할까요?', msg:'익힌 문장과 시험 기록은 아이디에 저장돼 있어서\n다시 로그인하면 그대로 볼 수 있어요', ok:'로그아웃', cancel:'더 공부할래요' })) {
-    logout(); toast('👋 ' + nick + '님, 또 만나요!');
+  let regionNames = null;
+  function getLocalizedCountryName(iso3, fallbackKo) {
+    if (curLang === 'ko') return fallbackKo;
+    try {
+      if (!regionNames || regionNames.lang !== curLang) {
+        regionNames = { lang: curLang, dn: new Intl.DisplayNames([curLang], { type: 'region' }) };
+      }
+      const iso2 = ISO3_TO_ISO2[iso3];
+      if (iso2) return regionNames.dn.of(iso2) || fallbackKo;
+    } catch (e) {}
+    return fallbackKo;
   }
-};
-lmSwitch.onclick = () => { signup = !signup; setMode(); };
-// 안드로이드 앱(웹뷰)에서 로그인 창을 처음 열고 별명 칸을 누르면 한글이 안 써지는 문제:
-// 비밀번호 칸을 한 번 거쳤다 돌아오면 되기 때문에, 처음 한 번만 자동으로 그렇게 해 줘요
-let nickReady = false;
-lmNick.addEventListener('click', () => {
-  if (nickReady || !window.AndroidTTS) return;
-  nickReady = true;
-  lmPw.focus();
-  setTimeout(() => { lmNick.focus(); const n = lmNick.value.length; try { lmNick.setSelectionRange(n, n); } catch(e){} }, 80);
-});
 
-lmClose.onclick = () => loginModal.classList.add('hidden');
-lmPw.onkeydown = e => { if (e.key==='Enter') lmGo.click(); };
-lmGo.onclick = async () => {
-  const nick = lmNick.value.trim(), pw = lmPw.value;
-  if (!/^[가-힣a-zA-Z0-9_]{2,12}$/.test(nick)) { lmMsg.textContent='별명은 한글·영어·숫자 2~12자예요'; return; }
-  if (pw.length < 4) { lmMsg.textContent='비밀번호는 4자 이상이에요'; return; }
-  lmGo.disabled = true; lmMsg.textContent = '';
-  try {
-    const j = await api(signup ? '/api/signup' : '/api/login', { nick, pw });
-    auth = { token: j.token, nick: j.nick }; store.set('auth', auth);
-    memo = loadMemo();
-    loginModal.classList.add('hidden'); lmPw.value=''; renderUser(); renderAll(); pull(); qReload(); qPull(); toast('🎉 ' + auth.nick + '님, 반가워요!');
-    if (!quiz.classList.contains('hidden') && !QZ) qRenderSetup();
-  } catch(e){ lmMsg.textContent = e.message; }
-  lmGo.disabled = false;
-};
-window.addEventListener('online', () => { flush(); qFlush(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { pull(); qPull(); } });
-
-// ================= 시험치기 =================
-const LOGTAG = '[문장] ';
-const qKey = () => 'squiz_' + (auth ? auth.nick.toLowerCase() : '');
-const qLogKey = () => 'sqlogs_' + (auth ? auth.nick.toLowerCase() : '');
-let qres = auth ? store.get(qKey(), {}) : {};
-function qReload(){ qres = auth ? store.get(qKey(), {}) : {}; }
-const qs = { st:0, st2:0, lv:0, lv2:-1, m:1 };
-let QZ = null;
-const shuffle = a => { for (let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
-const qRange = () => { if (qs.st<0) return null; const b = (qs.st2==null||qs.st2<0) ? qs.st : qs.st2; return [Math.min(qs.st,b), Math.max(qs.st,b)]; };
-const qIsRange = () => { const r = qRange(); return !!r && r[0] !== r[1]; };
-const qStageList = () => { if (qs.st<0) return STAGES.map((_,i)=>i); const [a,b] = qRange(); const o=[]; for (let i=a;i<=b;i++) o.push(i); return o; };
-function qPool(){
-  const out = [];
-  qStageList().forEach(si => {
-    const S = STAGES[si], D = data(si); if (!D) return;
-    let lvs = (qs.st<0 || qs.lv<0 || qIsRange()) ? S.levels.map((_,i)=>i) : [qs.lv];
-    if (qIsRange() && si === qRange()[1] && qs.lv2 >= 0) lvs = lvs.filter(l => l <= qs.lv2);
-    const a = qs.m>0 ? dayIndex(qs.m,1) : 0, b = qs.m>0 ? a + MD[qs.m-1] : 365;
-    lvs.forEach(l => { for (let d=a; d<b; d++) { const s = D.s[l*365+d]; if (s) out.push({ s, si, l, d }); } });
-  });
-  return out;
-}
-const isWrong = it => { const r = qres[sid(it.si,it.l,it.d)]; return r && r[2]===0; };
-function qTitle(){
-  const m = ' · ' + (qs.m>0 ? qs.m+'월' : '1년');
-  if (qs.st<0) return '전체 단계' + m;
-  if (qIsRange()) { const [a,b] = qRange(); return STAGES[a].name + '~' + STAGES[b].name + (qs.lv2>=0 ? ' ' + STAGES[b].levels[qs.lv2] : '') + m; }
-  const S = STAGES[qs.st];
-  return S.name + ' ' + (qs.lv<0 ? '전체' : S.levels[qs.lv]) + m;
-}
-function qChip(on, txt, fn, col){
-  return `<button onclick="${fn}" class="px-2 py-2 rounded-2xl text-xs font-black bounce leading-tight ${on ? col+' text-white shadow' : 'bg-white text-slate-500 border border-slate-200'}">${txt}</button>`;
-}
-window.qSet = (k, v) => {
-  if (k === 'st') {
-    if (v < 0) { qs.st = -1; qs.st2 = -1; qs.lv = -1; }
-    else if (qs.st >= 0 && !qIsRange() && v !== qs.st) { qs.st2 = v; qs.lv = -1; qs.lv2 = -1; }
-    else { qs.st = v; qs.st2 = v; qs.lv = 0; }
-  } else qs[k] = v;
-  qRenderSetup();
-};
-function qTime(at){ if(!at) return ''; const d = new Date(/[TZ]/.test(at) ? at : at.replace(' ','T')+'Z'); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
-function qRenderSetup(){
-  qStages.innerHTML = qChip(qs.st<0, '🌈<br>전체', "qSet('st',-1)", 'bg-purple-500') +
-    STAGES.map((S,i) => { const r = qRange(); const on = !!r && i>=r[0] && i<=r[1];
-      return qChip(on, S.emoji+'<br>'+S.name, `qSet('st',${i})`, S.color + (qIsRange() && (i===r[0]||i===r[1]) ? ' ring-2 ring-offset-1 ring-slate-700' : '')); }).join('');
-  qLevels.innerHTML = qs.st<0 ? '<span class="text-[11px] font-bold text-slate-400">유치원~대학 모든 학년에서 골라요</span>' :
-    qIsRange() ? (() => { const [a,b] = qRange(), B = STAGES[b];
-      return `<div class="w-full text-[11px] font-bold text-slate-500 mb-0.5">📚 ${STAGES[a].name} ~ <b class="text-slate-700">${B.name} ${qs.lv2>=0 ? B.levels[qs.lv2] : '전체'}</b></div>` +
-        qChip(qs.lv2<0, B.name+' 전체', "qSet('lv2',-1)", 'bg-slate-500') + B.levels.map((n,i) => qChip(qs.lv2===i, n, `qSet('lv2',${i})`, B.color)).join(''); })() :
-    qChip(qs.lv<0, '전체 학년', "qSet('lv',-1)", 'bg-slate-500') + STAGES[qs.st].levels.map((n,i) => qChip(qs.lv===i, n, `qSet('lv',${i})`, STAGES[qs.st].color)).join('');
-  qMonthAll.innerHTML = qChip(qs.m===0, '📅 1년 전체', "qSet('m',0)", 'bg-indigo-500').replace('px-2 py-2','w-full px-2 py-2');
-  qMonths.innerHTML = MD.map((_,i) => qChip(qs.m===i+1, (i+1)+'월', `qSet('m',${i+1})`, 'bg-rose-400')).join('');
-  qNumChips.innerHTML = [10,20,30,50].map(n => `<button onclick="qNum.value=${n}" class="flex-1 py-2 rounded-2xl bg-rose-50 text-rose-500 text-xs font-black bounce">${n}</button>`).join('');
-  qInfo.textContent = '문장 불러오는 중…'; qStart.disabled = qWrongBtn.disabled = true;
-  Promise.all(qStageList().map(loadStage)).then(() => {
-    const pool = qPool(), wrong = pool.filter(isWrong).length;
-    qInfo.innerHTML = `${qTitle()} · 문장 <span class="text-rose-500">${pool.length}</span>개 · 틀린 문장 <span class="text-amber-600">${wrong}</span>개`;
-    qNum.placeholder = `전부(${pool.length})`;
-    qStart.disabled = !pool.length; qStart.classList.toggle('opacity-40', !pool.length);
-    qWrongBtn.disabled = !wrong; qWrongBtn.classList.toggle('opacity-40', !wrong); qWrongBtn.classList.toggle('hidden', !auth);
-    qWrongBtn.textContent = `❌ 틀린 것만 다시 풀기 (${wrong}개)`;
-  });
-  const logs = auth ? store.get(qLogKey(), []) : [];
-  qLogs.innerHTML = !auth ? `<button onclick="openLogin('로그인하면 시험 기록과 틀린 문제가 저장돼요 😊', true)" class="text-[11px] font-black text-violet-500 underline text-left">🔑 로그인하면 시험 기록과 틀린 문제가 저장돼요</button>` : logs.length ? logs.slice(0,8).map(l => {
-    const pct = l.total ? Math.round(l.correct/l.total*100) : 0;
-    return `<div class="flex items-center gap-2 text-[11px] font-bold text-slate-500 bg-white rounded-xl px-3 py-1.5">
-      <span class="text-slate-300 w-[72px]">${qTime(l.at)}</span><span class="flex-1 truncate">${esc(l.title)}</span>
-      <span class="font-black ${pct>=80?'text-emerald-600':pct>=50?'text-amber-600':'text-rose-500'}">${l.correct}/${l.total}</span></div>`; }).join('')
-    : '<div class="text-[11px] font-bold text-slate-400">아직 기록이 없어요</div>';
-}
-function qPanel(name){ ['qSetup','qPlay','qEnd'].forEach(id => document.getElementById(id).classList.toggle('hidden', id!==name)); quiz.scrollTop = 0; }
-function qOpen(){ qs.st = st; qs.st2 = st; qs.lv = lv; qs.lv2 = -1; qs.m = mon; QZ = null; quiz.classList.remove('hidden'); document.body.style.overflow='hidden'; qPanel('qSetup'); qRenderSetup(); if (auth) qPull(); }
-function qCloseAll(){ stopAudio(); quiz.classList.add('hidden'); document.body.style.overflow=''; QZ = null; renderAll(); }
-window.weekQuiz = (a, d) => {
-  const list = []; for (let i=a; i<=d; i++) { const s = sentOf(st,lv,i); if (s) list.push({ s, si:st, l:lv, d:i }); }
-  quiz.classList.remove('hidden'); document.body.style.overflow='hidden';
-  qBegin(shuffle(list), `${STAGES[st].name} ${STAGES[st].levels[lv]} · ${Math.floor(a/7)+1}주차`);
-};
-
-// 문제 만들기
-// 빈칸 단어 위치 (단어 중간이 아닌 곳: 'are' 가 'parents' 안에서 잡히지 않게)
-function blankPos(t, a){
-  const isL = c => !!c && /[A-Za-z]/.test(c);
-  for (let i = t.indexOf(a); i >= 0; i = t.indexOf(a, i+1)) if (!isL(t[i-1]) && !isL(t[i+a.length])) return i;
-  return Math.max(0, t.indexOf(a));
-}
-function qMakeType(it){
-  const types = STAGES[it.si].qt.filter(t => !(t==='blank' && !it.s[3]) && !(t==='order' && it.s[0].split(' ').length > 14));
-  return types.length ? types[Math.random()*types.length|0] : 'mean';
-}
-function qDistract(it, n){
-  // 같은 학년의 다른 문장 뜻 (가까운 날짜 우선이면 너무 비슷해서 학년 전체에서 랜덤)
-  const D = data(it.si), base = it.l*365, out = new Set([it.s[1]]), res = [];
-  for (let tries=0; res.length < n && tries < 200; tries++) {
-    const s = D.s[base + (Math.random()*365|0)]; if (s && !out.has(s[1])) { out.add(s[1]); res.push(s); }
-  }
-  return res;
-}
-function qBegin(list, title){
-  if (!list.length) return;
-  QZ = { list, i:0, res:[], title };
-  document.activeElement && document.activeElement.blur();
-  qPanel('qPlay'); qShow();
-}
-function qStartFrom(wrongOnly){
-  let pool = qPool(); if (wrongOnly) pool = pool.filter(isWrong);
-  if (!pool.length) return;
-  const n = Math.max(1, Math.min(parseInt(qNum.value) || pool.length, pool.length));
-  qBegin(shuffle(pool).slice(0, n), qTitle() + (wrongOnly ? ' (틀린 것)' : ''));
-}
-const qCur = () => QZ.list[QZ.i];
-const qSayCur = (slow) => { const it = qCur(); saySent(it.si, it.l, it.d, slow); };
-function qShow(){
-  const it = qCur(), s = it.s, t = qMakeType(it);
-  Object.assign(QZ, { t, tries:0, hint:false, lock:false, pick:[] });
-  qProg.textContent = `${QZ.i+1} / ${QZ.list.length}`;
-  qBar.style.width = (QZ.i / QZ.list.length * 100) + '%';
-  qScore.textContent = `⭕ ${QZ.res.filter(r=>r[1]).length}`;
-  qWhere.textContent = `${STAGES[it.si].name} ${STAGES[it.si].levels[it.l]} · ${mdOf(it.d)}`;
-  qType.textContent = QT[t][0]; qType.className = 'text-[10px] font-black text-white px-2 py-0.5 rounded-full ' + QT[t][1];
-  qMsg.textContent = ''; qMsg.className = 'min-h-[1.5rem] text-sm font-black text-center';
-  qSlots.innerHTML = ''; qSub.textContent = '';
-  if (t === 'listen') {
-    qPic.innerHTML = `<button onclick="qSayCur()" class="w-24 h-24 rounded-full bg-gradient-to-br from-sky-400 to-indigo-500 text-5xl shadow-lg bounce pop">🎧</button>`;
-    qAsk.textContent = '잘 듣고 알맞은 뜻을 골라요';
-    QZ.opts = shuffle([s, ...qDistract(it, 2)]).map(x => ({ html: `<span class="text-3xl">${x[2]||'💬'}</span><span>${esc(x[1])}</span>`, ok: x === s }));
-    setTimeout(() => { if (QZ && qCur() === it) qSayCur(); }, 350);
-  } else if (t === 'mean') {
-    qPic.innerHTML = `<div class="text-5xl leading-none pop">🤔</div>`;
-    qAsk.innerHTML = `<span class="eng font-semibold text-slate-700">${esc(s[0])}</span>`;
-    qSub.textContent = '알맞은 뜻을 골라요';
-    QZ.opts = shuffle([s, ...qDistract(it, 3)]).map(x => ({ html: `<span>${esc(x[1])}</span>`, ok: x === s }));
-  } else if (t === 'blank') {
-    const [ans, ...wr] = s[3], p = blankPos(s[0], ans);
-    qPic.innerHTML = `<div class="text-5xl leading-none pop">${s[2]||'✏️'}</div>`;
-    qAsk.innerHTML = `<span class="eng font-semibold text-slate-700">${esc(s[0].slice(0,p))}<span class="inline-block min-w-[4rem] border-b-4 border-rose-300 text-rose-500 px-1" id="qBlank">&nbsp;</span>${esc(s[0].slice(p+ans.length))}</span>`;
-    qSub.textContent = s[1];
-    QZ.opts = shuffle([ans, ...wr]).map(x => ({ html: `<span class="eng font-semibold text-lg">${esc(x)}</span>`, ok: x === ans, word: x }));
-  } else {   // order
-    qPic.innerHTML = `<div class="text-5xl leading-none pop">${s[2]||'🧩'}</div>`;
-    qAsk.textContent = s[1];
-    qSub.textContent = '단어를 순서대로 눌러 문장을 만들어요';
-    QZ.words = s[0].split(' ');
-    let order = shuffle(QZ.words.map((w,i)=>i));
-    if (QZ.words.length > 1 && order.every((v,i)=>v===i)) order.reverse();
-    QZ.chips = order;
-  }
-  qRenderOpts();
-}
-function qRenderOpts(state){
-  const it = qCur();
-  if (QZ.t === 'order') {
-    const used = new Set(QZ.pick);
-    qSlots.innerHTML = `<div class="min-h-[3.5rem] w-full rounded-2xl border-2 border-dashed ${state==='ok'?'border-emerald-400 bg-emerald-50':state==='bad'?'border-rose-400 bg-rose-50':'border-slate-200 bg-slate-50'} p-2 flex flex-wrap gap-1.5 justify-center items-center">
-      ${QZ.pick.length ? QZ.pick.map((wi,j) => `<button onclick="qUnpick(${j})" class="px-2.5 py-1.5 rounded-xl bg-white border-2 border-violet-300 eng font-semibold text-lg text-slate-700 bounce">${esc(QZ.words[wi])}</button>`).join('') : '<span class="text-xs font-bold text-slate-300">여기에 문장이 만들어져요</span>'}</div>`;
-    qOpts.innerHTML = `<div class="bg-white/90 rounded-[1.5rem] p-3 shadow-lg flex flex-wrap gap-2 justify-center">
-      ${QZ.chips.map(wi => `<button onclick="qPick(${wi})" ${used.has(wi)||QZ.lock?'disabled':''} class="px-3 py-2 rounded-xl border-b-4 eng font-semibold text-lg bounce ${used.has(wi)?'bg-slate-100 border-slate-200 text-slate-300':'bg-violet-50 border-violet-200 text-violet-700'}">${esc(QZ.words[wi])}</button>`).join('')}</div>
-      <button onclick="qCheck()" class="w-full h-12 rounded-xl bg-rose-500 border-b-4 border-rose-700 text-white font-black text-lg bounce">${QZ.lock==='next' ? '다음 ▶' : '확인 ✔'}</button>`;
-    return;
-  }
-  qOpts.innerHTML = QZ.opts.map((o,i) => {
-    let cls = 'bg-white border-slate-200 text-slate-700';
-    if (o.off) cls = 'bg-slate-100 border-slate-100 text-slate-300 line-through';
-    if (o.bad) cls = 'bg-rose-50 border-rose-300 text-rose-400 line-through';
-    if (o.ok && (state==='ok' || state==='show')) cls = 'bg-emerald-50 border-emerald-400 text-emerald-700';
-    return `<button onclick="qPickOpt(${i})" ${o.off||o.bad||QZ.lock?'disabled':''} class="w-full min-h-[3.5rem] px-4 py-2.5 rounded-2xl border-2 border-b-4 ${cls} font-black text-base flex items-center gap-3 text-left bounce shadow-sm"><span class="w-6 h-6 shrink-0 rounded-full bg-slate-100 text-slate-400 text-xs flex items-center justify-center">${i+1}</span>${o.html}</button>`;
-  }).join('') + (QZ.lock==='next' ? `<button onclick="qNext()" class="w-full h-12 rounded-xl bg-rose-500 border-b-4 border-rose-700 text-white font-black text-lg bounce">다음 ▶</button>` : '');
-}
-function qShake(){ qCard.classList.remove('shake'); void qCard.offsetWidth; qCard.classList.add('shake'); }
-function qGood(){
-  const ok = !QZ.hint; qRecord(ok); QZ.lock = true;
-  qMsg.textContent = ok ? ['🎉 정답!','👏 잘했어요!','🌟 최고예요!'][Math.random()*3|0] : '⭕ 맞았어요! (힌트를 써서 다시 풀기에 넣어둘게요)';
-  qMsg.className = 'min-h-[1.5rem] text-sm font-black text-center text-emerald-600';
-  if (QZ.t === 'blank') { const b = document.getElementById('qBlank'); if (b) { b.textContent = qCur().s[3][0]; b.className = 'inline-block border-b-4 border-emerald-400 text-emerald-600 px-1'; } }
-  qSayCur();
-  const it = qCur();
-  setTimeout(() => { if (QZ && qCur() === it) qNext(); }, ok ? 1600 : 2200);
-}
-function qBad(reveal){
-  if (++QZ.tries < 2 && !reveal) {
-    qShake(); qMsg.textContent = '😮 아까워요! 한 번 더 해 볼까요?'; qMsg.className = 'min-h-[1.5rem] text-sm font-black text-center text-rose-500';
-    return false;
-  }
-  qRecord(false); QZ.lock = 'next'; qSayCur();
-  const s = qCur().s;
-  qMsg.innerHTML = `정답: <span class="eng text-base text-amber-600">${esc(s[0])}</span><br><span class="text-xs text-slate-500">${esc(s[1])}</span>`;
-  qMsg.className = 'min-h-[1.5rem] text-sm font-black text-center text-slate-600';
-  if (QZ.t === 'blank') { const b = document.getElementById('qBlank'); if (b) { b.textContent = s[3][0]; b.className = 'inline-block border-b-4 border-amber-400 text-amber-600 px-1'; } }
-  return true;
-}
-window.qPickOpt = i => {
-  if (!QZ || QZ.lock) return;
-  const o = QZ.opts[i];
-  if (QZ.t === 'blank') { const b = document.getElementById('qBlank'); if (b) b.textContent = o.word; }
-  if (o.ok) { qRenderOpts('ok'); qGood(); qRenderOpts('ok'); }
-  else { o.bad = true; if (qBad()) qRenderOpts('show'); else { qRenderOpts(); const it = qCur(); setTimeout(() => { const b = document.getElementById('qBlank'); if (b && QZ && qCur() === it && !QZ.lock) b.innerHTML = '&nbsp;'; }, 700); } }
-};
-window.qPick = wi => { if (!QZ || QZ.lock || QZ.pick.includes(wi)) return; QZ.pick.push(wi); sayWord(QZ.words[wi]); qRenderOpts(); if (QZ.pick.length === QZ.words.length) qCheck(); };
-window.qUnpick = j => { if (!QZ || QZ.lock) return; QZ.pick.splice(j, 1); qRenderOpts(); };
-window.qCheck = () => {
-  if (!QZ) return;
-  if (QZ.lock === 'next') return qNext();
-  if (QZ.lock || QZ.t !== 'order') return;
-  if (QZ.pick.length < QZ.words.length) { qMsg.textContent = '단어를 모두 눌러 주세요 ✏️'; qMsg.className='min-h-[1.5rem] text-sm font-black text-center text-slate-400'; qShake(); return; }
-  const made = QZ.pick.map(i => QZ.words[i]).join(' ');
-  if (made === QZ.words.join(' ')) { QZ.lock = true; qRenderOpts('ok'); qGood(); }
-  else {
-    if (qBad()) { QZ.pick = QZ.words.map((_,i)=>i); qRenderOpts('show'); }
-    else { qRenderOpts('bad'); QZ.lock = true; const it = qCur(); setTimeout(() => { if (!QZ || qCur() !== it || QZ.lock !== true) return; QZ.pick = []; QZ.lock = false; qRenderOpts(); }, 800); }
-  }
-};
-window.qNext = () => { if (!QZ) return; QZ.i++; if (QZ.i >= QZ.list.length) return qFinish(); qShow(); };
-window.qSayCur = qSayCur;
-function qHintFn(){
-  if (!QZ || QZ.lock) return;
-  if (QZ.t === 'order') {
-    let k = 0; while (k < QZ.pick.length && QZ.words[QZ.pick[k]] === QZ.words[k]) k++;
-    if (k >= QZ.words.length) return;
-    QZ.pick = QZ.words.map((_,i)=>i).slice(0, k+1); QZ.hint = true; qRenderOpts(); return;
-  }
-  const wrong = QZ.opts.filter(o => !o.ok && !o.off && !o.bad);
-  if (wrong.length <= 1) return toast('💡 이제 둘 중 하나예요!');
-  wrong[Math.random()*wrong.length|0].off = true; QZ.hint = true; qRenderOpts();
-}
-function qRecord(ok){
-  const it = qCur(), k = sid(it.si,it.l,it.d);
-  QZ.res.push([it, ok]);
-  if (!auth) return;
-  const r = qres[k] || [0,0,null]; if (ok) r[0]++; else r[1]++; r[2] = ok ? 1 : 0; qres[k] = r; store.set(qKey(), qres);
-  { const pq = store.get('sqpending', []); pq.push([k, ok?1:0]); store.set('sqpending', pq); qFlush(); }
-  if (ok && !memo.has(k)) { memo.add(k); store.set(memoKey(), [...memo]); queueSync(k, true); }
-}
-function qFinish(){
-  stopAudio();
-  const t = QZ.res.length, c = QZ.res.filter(r=>r[1]).length;
-  if (!t) { QZ = null; qPanel('qSetup'); qRenderSetup(); return; }
-  const log = { title: LOGTAG + QZ.title, total: t, correct: c };
-  if (auth) { const logs = store.get(qLogKey(), []); logs.unshift({ at: new Date().toISOString(), title: QZ.title, total: t, correct: c }); store.set(qLogKey(), logs.slice(0,30)); }
-  if (auth) { const pl = store.get('sqplog', []); pl.push(log); store.set('sqplog', pl); qFlush(); }
-  const pct = Math.round(c/t*100), wrong = QZ.res.filter(r=>!r[1]).map(r=>r[0]);
-  const face = pct===100 ? '🏆' : pct>=80 ? '🥳' : pct>=50 ? '😊' : '💪';
-  const msg = pct===100 ? '다 맞았어요! 천재!' : pct>=80 ? '정말 잘했어요!' : pct>=50 ? '좋아요, 조금만 더!' : '틀린 건 다시 풀면 돼요!';
-  QZ.wrong = wrong;
-  qEnd.innerHTML = `
-    <div class="bg-white rounded-[2rem] shadow-xl p-6 border-4 border-rose-200 flex flex-col items-center gap-2 pop">
-      <div class="text-7xl wob">${face}</div>
-      <div class="text-xs font-black text-slate-400">${esc(QZ.title)}</div>
-      <div class="text-4xl font-black text-rose-500 eng">${c} / ${t}</div>
-      <div class="text-sm font-black text-slate-600">${msg}</div>
-      <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mt-1"><div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500" style="width:${pct}%"></div></div>
-      ${!auth ? '<div class="text-[11px] font-bold text-amber-600 mt-1">로그인하면 점수와 틀린 문제가 내 아이디에 저장돼요</div>' : ''}
-    </div>
-    <div class="flex flex-col gap-2">
-      ${wrong.length ? `<button onclick="qRetryWrong()" class="w-full py-3.5 rounded-2xl bg-amber-400 text-white font-black text-lg shadow bounce">❌ 방금 틀린 ${wrong.length}개 다시 풀기</button>` : ''}
-      <button onclick="qPanel('qSetup'); QZ=null; qRenderSetup();" class="w-full py-3 rounded-2xl bg-rose-500 text-white font-black bounce">🔁 다른 시험 보기</button>
-    </div>
-    <div class="bg-white rounded-[2rem] shadow p-4 flex flex-col gap-1.5">
-      ${QZ.res.map(([it,ok]) => `<div class="flex items-center gap-2 p-2 rounded-2xl ${ok?'bg-emerald-50':'bg-rose-50'}">
-        <span>${ok?'⭕':'❌'}</span><span class="text-xl">${it.s[2]||'💬'}</span>
-        <div class="flex-1 min-w-0"><div class="eng font-semibold text-slate-700 leading-tight">${esc(it.s[0])}</div><div class="text-[11px] font-bold text-slate-500 truncate">${esc(it.s[1])}</div></div>
-        <button onclick="saySent(${it.si},${it.l},${it.d})" class="w-8 h-8 rounded-xl bg-white text-sky-500 bounce shrink-0">🔊</button></div>`).join('')}
-    </div>`;
-  qPanel('qEnd');
-}
-window.qRetryWrong = () => { if (QZ && QZ.wrong) qBegin(shuffle(QZ.wrong.slice()), QZ.title.replace(/ \(틀린 것\)$/,'') + ' (틀린 것)'); };
-window.qPanel = qPanel; window.qRenderSetup = qRenderSetup;
-
-let qFlushing = false;
-async function qFlush(){
-  if (!auth || qFlushing) return;
-  const pq = store.get('sqpending', []), pl = store.get('sqplog', []);
-  if (!pq.length && !pl.length) return;
-  qFlushing = true;
-  try {
-    await api('/api/quiz', { results: pq, logs: pl });
-    store.set('sqpending', store.get('sqpending', []).slice(pq.length));
-    store.set('sqplog', store.get('sqplog', []).slice(pl.length));
-  } catch(e){ if (e.status===401) logout(true); else setTimeout(qFlush, 15000); }
-  qFlushing = false;
-  if (auth && (store.get('sqpending', []).length || store.get('sqplog', []).length)) setTimeout(qFlush, 500);
-}
-async function qPull(){
-  if (!auth) return;
-  try {
-    await qFlush();
-    const j = await api('/api/quiz');
-    qres = {}; Object.entries(j.words || {}).forEach(([k,v]) => { if (k.startsWith('s:')) qres[k] = v; });
-    store.get('sqpending', []).forEach(([k,ok]) => { const r = qres[k] || [0,0,null]; if (ok) r[0]++; else r[1]++; r[2] = ok; qres[k] = r; });
-    store.set(qKey(), qres);
-    store.set(qLogKey(), (j.logs||[]).filter(l => (l.title||'').startsWith(LOGTAG)).map(l => ({ title:l.title.slice(LOGTAG.length), total:l.total, correct:l.correct, at:l.created_at })));
-    if (!quiz.classList.contains('hidden') && !QZ) qRenderSetup();
-  } catch(e){ if (e.status===401) logout(true); }
-}
-
-btnQuiz.onclick = qOpen;
-qClose.onclick = qCloseAll;
-qStart.onclick = () => qStartFrom(false);
-qWrongBtn.onclick = () => qStartFrom(true);
-window.qAs = who => { if (!QZ) return; const it = qCur(); sayAs(it.si, it.l, it.d, who); };
-qHint.onclick = qHintFn;
-qQuit.onclick = async () => {
-  if (!QZ) return;
-  if (await askBox({ emoji:'🙋', title:'여기까지만 할까요?', msg: auth ? '지금까지 푼 문제는 저장돼요' : '지금까지 푼 결과를 보여 줄게요', ok:'그만할래요', cancel:'계속 풀기', color:'bg-sky-500' })) qFinish();
-};
-document.addEventListener('keydown', e => {
-  if (quiz.classList.contains('hidden') || qPlay.classList.contains('hidden') || !QZ || !dlg.classList.contains('hidden') || !voiceModal.classList.contains('hidden')) return;
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (/^[1-4]$/.test(e.key) && QZ.t !== 'order') { e.preventDefault(); const i = +e.key-1; if (QZ.opts[i]) qPickOpt(i); }
-  else if (e.key === 'Enter') { e.preventDefault(); if (QZ.lock === 'next') qNext(); else if (QZ.t === 'order') qCheck(); }
-  else if (e.key === 'Backspace' && QZ.t === 'order' && QZ.pick.length) { e.preventDefault(); qUnpick(QZ.pick.length-1); }
-});
-
-
-// ================= 영한사전 (매일 영단어 사전 데이터를 그대로 불러옴) =================
-const DICT_BASES = ['../english/word/', '/english/word/', 'https://vusana-ai.github.io/english/word/'];
-let dictBase = store.get('sdictBase', null);
-const dictLoading = {};
-const D = { letter: null, list: [], shown: 0, cur: null };
-const BADGE_COLORS = ['bg-rose-100 text-rose-500','bg-amber-100 text-amber-600','bg-emerald-100 text-emerald-600','bg-sky-100 text-sky-600','bg-indigo-100 text-indigo-600','bg-purple-100 text-purple-600'];
-const PH = {a:'ah',b:'buh',c:'kuh',d:'duh',e:'eh',f:'fff',g:'guh',h:'huh',i:'ih',j:'juh',k:'kuh',l:'lll',m:'mmm',n:'nnn',o:'aw',p:'puh',q:'kwuh',r:'ruh',s:'sss',t:'tuh',u:'uh',v:'vvv',w:'wuh',x:'ks',y:'yuh',z:'zzz'};
-window.phon = c => speak(PH[c]||c, .95);
-const dq = t => String(t).replace(/'/g,"\\'");
-const POS = {
-  '명':['명사','bg-sky-100 text-sky-700'], '동':['동사','bg-rose-100 text-rose-600'], '형':['형용사','bg-amber-100 text-amber-700'],
-  '부':['부사','bg-emerald-100 text-emerald-700'], '전':['전치사','bg-purple-100 text-purple-700'], '접':['접속사','bg-indigo-100 text-indigo-700'],
-  '대':['대명사','bg-cyan-100 text-cyan-700'], '한':['한정사','bg-lime-100 text-lime-700'], '감':['감탄사','bg-pink-100 text-pink-600'],
-  '수':['수사','bg-orange-100 text-orange-700'], '관':['관사','bg-slate-200 text-slate-600'], '조':['조동사','bg-teal-100 text-teal-700'], '기타':['기타','bg-slate-100 text-slate-500']
-};
-const posTag = (p, big) => { const P = POS[p] || POS['기타']; return `<span class="inline-block shrink-0 ${big?'px-2 py-0.5 text-[11px]':'px-1.5 text-[9px]'} rounded-full font-black ${P[1]}">${big?P[0]:p}</span>`; };
-function meaningHTML(w){
-  if (!w[3]) return `<div class="text-lg font-black text-center leading-snug">${w[1]}</div>`;
-  return `<div class="flex flex-col gap-1.5 w-full items-center">${w[3].map(([p,m]) =>
-    `<div class="flex items-center gap-2 max-w-full">${posTag(p,true)}<span class="text-base font-black text-slate-800 leading-snug">${m}</span></div>`).join('')}</div>`;
-}
-const shortMeaning = w => w[3] ? `<span class="inline-flex gap-0.5 mr-1 align-middle">${w[3].map(([p])=>posTag(p,false)).join('')}</span>${w[1]}` : w[1];
-function picture(w, big){
-  if (w[2]) return `<div class="${big?'text-7xl wob':'text-2xl'} leading-none">${w[2]}</div>`;
-  const c = BADGE_COLORS[w[0].charCodeAt(0)%BADGE_COLORS.length];
-  return big ? `<div class="w-24 h-24 rounded-[1.75rem] ${c} flex items-center justify-center eng text-5xl font-bold shadow-inner">${w[0][0].toUpperCase()}</div>`
-             : `<div class="w-8 h-8 rounded-xl ${c} flex items-center justify-center eng text-lg font-bold">${w[0][0].toUpperCase()}</div>`;
-}
-function tiles(word){
-  const L = word.length, sz = L>=12?'w-[22px] h-8 text-sm border-2':L>=10?'w-6 h-9 text-base border-2':L>=8?'w-8 h-11 text-xl border-2':L>=6?'w-10 h-12 text-2xl border-[3px]':'w-11 h-14 text-3xl border-4';
-  return word.split('').map(c=>{
-    if (!/[a-z]/i.test(c)) return `<div class="w-2"></div>`;
-    const v='aeiou'.includes(c.toLowerCase());
-    return `<button onclick="phon('${c.toLowerCase()}')" class="${sz} rounded-xl ${v?'bg-rose-50 border-rose-300 text-rose-500':'bg-sky-50 border-sky-300 text-sky-600'} eng font-bold bounce">${c}</button>`;
-  }).join('');
-}
-function loadLetter(L){
-  L = L.toUpperCase();
-  if ((window.WORD_DICT||{})[L]) return Promise.resolve(window.WORD_DICT[L]);
-  if (dictLoading[L]) return dictLoading[L];
-  const bases = dictBase ? [dictBase, ...DICT_BASES.filter(b=>b!==dictBase)] : DICT_BASES;
-  dictLoading[L] = new Promise(res => {
-    let i = 0;
-    const tryNext = () => {
-      if (i >= bases.length) { dictLoading[L] = null; return res(null); }
-      const b = bases[i++], sc = document.createElement('script');
-      sc.src = `${b}word_${L.toLowerCase()}.js`;
-      sc.onload = () => { if ((window.WORD_DICT||{})[L]) { dictBase = b; store.set('sdictBase', b); res(window.WORD_DICT[L]); } else tryNext(); };
-      sc.onerror = () => { sc.remove(); tryNext(); };
-      document.head.appendChild(sc);
+  function buildCharacterSvg(av, w = 96, h = 106) {
+    const a = av || { gender: 'male', age: 'youth', skin: '#f8d2b0', hair: 'short', hairColor: '#1e293b', outfit: 'suit', weapon: 'flag' };
+    const isFemale = a.gender === 'female';
+    const age = a.age || 'youth';
+    const outfitColors = {
+      suit: ['#1e3a8a', '#3b82f6'],
+      armor: ['#b45309', '#facc15'],
+      uniform: ['#0f766e', '#2dd4bf'],
+      robe: ['#7e22ce', '#c084fc']
     };
-    tryNext();
-  });
-  return dictLoading[L];
-}
-const dictToWord = r => [r[0], r[1] || '', r[2] || '', (r[4] && r[4].length) ? r[4] : undefined];
-function dictCardHTML(r){
-  const w = dictToWord(r), W = dq(w[0]);
-  const mean = (w[1] || w[3]) ? meaningHTML(w) : `<div class="text-sm font-black text-slate-400">한글 뜻 준비 중이에요</div>`;
-  const tag = r[5] ? `<span class="text-[10px] font-black text-white ${r[5]==='초등 필수'?'bg-pink-400':r[5]==='중고 필수'?'bg-sky-500':'bg-slate-400'} px-2 py-0.5 rounded-full">📘 ${r[5]}</span>` : '';
-  return `<div class="pop rounded-[2rem] bg-white shadow-xl border-4 border-indigo-200 p-5 flex flex-col items-center gap-3">
-    ${tag ? `<div class="self-start flex gap-1">${tag}</div>` : ''}
-    ${picture(w,true)}
-    <div class="eng text-3xl font-bold text-slate-700 tracking-wide text-center">${w[0]}</div>
-    ${mean}
-    <div class="flex flex-wrap justify-center gap-1">${tiles(w[0])}</div>
-    <div class="w-full flex gap-1.5">
-      <button onclick="wordAs('${W}','gf')" class="flex-1 py-2 rounded-2xl bg-gradient-to-b from-pink-400 to-rose-500 text-white font-black bounce shadow flex flex-col items-center leading-tight"><span class="text-2xl">👩‍🏫</span><span class="text-[11px]">Kore</span></button>
-      <button onclick="wordAs('${W}','g')" class="flex-1 py-2 rounded-2xl bg-gradient-to-b from-sky-400 to-indigo-500 text-white font-black bounce shadow flex flex-col items-center leading-tight"><span class="text-2xl">👨‍🏫</span><span class="text-[11px]">Charon</span></button>
-      <button onclick="wordAs('${W}','tts')" class="flex-1 py-2 rounded-2xl bg-gradient-to-b from-amber-300 to-orange-400 text-white font-black bounce shadow flex flex-col items-center leading-tight"><span class="text-2xl">🧑</span><span class="text-[11px]">폰 목소리</span></button>
-      <button onclick="toggleSlow();dShow(D.cur)" class="w-14 py-2 rounded-2xl font-black bounce flex flex-col items-center leading-tight ${slowOn?'bg-emerald-500 text-white shadow':'bg-slate-100 text-slate-400'}"><span class="text-2xl">🐢</span><span class="text-[11px]">${slowOn?'천천히':'보통'}</span></button>
-    </div>
-  </div>`;
-}
-function dShow(r){ D.cur = r; dCard.innerHTML = r ? dictCardHTML(r) : ''; if (r) dict.scrollTo({top:0, behavior:'smooth'}); }
-function dRow(r){
-  const w = dictToWord(r), k = w[0].toLowerCase(), m = w[3] ? shortMeaning(w) : w[1];
-  return `<button onclick="dPick('${dq(k)}')" class="w-full text-left flex items-center gap-2 p-2 rounded-2xl bg-white/90 border border-white bounce">
-    ${picture(w,false)}
-    <div class="flex-1 min-w-0"><div class="eng font-bold text-slate-700 leading-tight">${w[0]} ${r[5]==='초등 필수'?'<span class="text-[9px] font-black text-pink-500">초등</span>':r[5]==='중고 필수'?'<span class="text-[9px] font-black text-sky-500">중고</span>':''}</div>
-    <div class="text-[11px] font-bold text-slate-500 truncate">${m}</div></div></button>`;
-}
-function dRenderList(){ dList.innerHTML = D.list.slice(0, D.shown).map(dRow).join(''); dMore.classList.toggle('hidden', D.list.length <= D.shown); }
-window.dPick = k => { const L = k[0].toUpperCase(), arr = (window.WORD_DICT||{})[L] || []; dShow(arr.find(r => r[0].toLowerCase() === k)); };
-function dRenderLetters(){
-  dLetters.innerHTML = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(L =>
-    `<button onclick="dLetter('${L}')" class="h-10 rounded-xl eng font-bold text-lg bounce ${D.letter===L?'bg-indigo-500 text-white shadow':'bg-white text-indigo-500'}">${L}</button>`).join('');
-}
-window.dLetter = async L => {
-  D.letter = L; dRenderLetters(); dInfo.textContent = `${L} 단어 불러오는 중…`; dList.innerHTML = ''; dMore.classList.add('hidden');
-  const arr = await loadLetter(L);
-  if (D.letter !== L) return;
-  if (!arr) { dInfo.textContent = `${L} 단어를 불러오지 못했어요 (인터넷 연결 확인)`; return; }
-  D.list = arr; D.shown = 60;
-  const ed = arr.filter(r => r[5]==='초등 필수' || r[5]==='중고 필수').length;
-  dInfo.textContent = `${L} 단어 ${arr.length.toLocaleString()}개 · 교육과정 필수 ${ed.toLocaleString()}개`;
-  dRenderList();
-};
-async function dDoSearch(){
-  const q = dSearch.value.trim().toLowerCase();
-  if (!q) return;
-  if (!/^[a-z]/.test(q)) {
-    const all = Object.values(window.WORD_DICT||{}).flat();
-    D.list = all.filter(r => (r[1]||'').includes(q)); D.shown = 60; D.letter = null; dRenderLetters();
-    dInfo.textContent = all.length ? `"${q}" 뜻이 들어간 단어 ${D.list.length}개 (열어 본 글자 안에서)` : '한글 검색은 먼저 A~Z 글자를 하나 열어야 해요';
-    dShow(null); dRenderList(); return;
+    const [oMain, oTrim] = outfitColors[a.outfit] || outfitColors.suit;
+
+    // 연령대별 비율/체형 설정 (어린이/청년/어른/노인)
+    const headCy = age === 'child' ? 53 : 46;
+    const headR = age === 'child' ? 16 : (age === 'adult' ? 15.5 : 14.5);
+    const bodyTop = age === 'child' ? 72 : 66;
+    const shoulderHalf = age === 'child' ? 15 : (age === 'adult' ? (isFemale ? 18 : 22) : (isFemale ? 16 : 20));
+    const hemHalf = isFemale ? shoulderHalf + 7 : shoulderHalf + 4;
+    const hairColor = age === 'elder' && a.hairColor === '#1e293b' ? '#cbd5e1' : a.hairColor;
+
+    // 성별·연령별 헤어
+    const hTop = headCy - headR;
+    let hairSvg = isFemale
+      ? `<path d="M${50 - headR - 1} ${headCy - 2} Q50 ${hTop - 10} ${50 + headR + 1} ${headCy - 2} L${50 + headR + 4} ${headCy + 18} L${50 + headR - 2} ${headCy + 18} L${50 + headR - 3} ${headCy} Q50 ${hTop + 3} ${50 - headR + 3} ${headCy} L${50 - headR + 2} ${headCy + 18} L${50 - headR - 4} ${headCy + 18} Z" fill="${hairColor}"/>`
+      : `<path d="M${50 - headR} ${headCy - 3} Q50 ${hTop - 9} ${50 + headR} ${headCy - 3} L${50 + headR} ${headCy + 3} Q50 ${headCy - 7} ${50 - headR} ${headCy + 3} Z" fill="${hairColor}"/>`;
+
+    if (a.hair === 'spiky') {
+      hairSvg = `<polygon points="${50 - headR - 2},${headCy - 2} 40,${hTop - 9} 47,${hTop + 4} 50,${hTop - 13} 55,${hTop + 4} 62,${hTop - 9} ${50 + headR + 2},${headCy - 2}" fill="${hairColor}"/>`;
+    } else if (a.hair === 'long') {
+      hairSvg = `<path d="M${50 - headR - 2} ${headCy - 2} Q50 ${hTop - 10} ${50 + headR + 2} ${headCy - 2} L${50 + headR + 5} ${headCy + 27} L${50 + headR - 2} ${headCy + 27} L${50 + headR - 3} ${headCy + 2} Q50 ${hTop + 3} ${50 - headR + 3} ${headCy + 2} L${50 - headR + 2} ${headCy + 27} L${50 - headR - 5} ${headCy + 27} Z" fill="${hairColor}"/>`;
+    } else if (a.hair === 'crown') {
+      hairSvg = `<path d="M${50 - headR} ${headCy - 3} Q50 ${hTop - 5} ${50 + headR} ${headCy - 3} Z" fill="${hairColor}"/><polygon points="36,${hTop + 2} 40,${hTop - 12} 46,${hTop - 2} 50,${hTop - 15} 54,${hTop - 2} 60,${hTop - 12} 64,${hTop + 2}" fill="#facc15" stroke="#b45309" stroke-width="1.5"/>`;
+    }
+
+    // 성별·연령별 얼굴 디테일
+    const eyeY = headCy;
+    const eyeR = age === 'child' ? 2.4 : 2.0;
+    const lashSvg = isFemale
+      ? `<line x1="42" y1="${eyeY - 2}" x2="45" y2="${eyeY - 1}" stroke="#0f172a" stroke-width="1.3"/><line x1="58" y1="${eyeY - 2}" x2="55" y2="${eyeY - 1}" stroke="#0f172a" stroke-width="1.3"/>`
+      : '';
+    const blushSvg = (age === 'child' || isFemale)
+      ? `<circle cx="41" cy="${eyeY + 4}" r="2.2" fill="#fb7185" opacity="0.45"/><circle cx="59" cy="${eyeY + 4}" r="2.2" fill="#fb7185" opacity="0.45"/>`
+      : '';
+    const elderSvg = age === 'elder'
+      ? (!isFemale
+          ? `<path d="M41 ${headCy + 5} Q50 ${headCy + 16} 59 ${headCy + 5} Q50 ${headCy + 11} 41 ${headCy + 5} Z" fill="#e2e8f0"/>`
+          : `<path d="M40 ${eyeY - 4} Q44 ${eyeY - 6} 47 ${eyeY - 4}" stroke="#cbd5e1" stroke-width="1.4" fill="none"/><path d="M53 ${eyeY - 4} Q56 ${eyeY - 6} 60 ${eyeY - 4}" stroke="#cbd5e1" stroke-width="1.4" fill="none"/>`)
+      : '';
+    const mouthSvg = isFemale
+      ? `<path d="M47 ${headCy + 6} Q50 ${headCy + 9} 53 ${headCy + 6}" stroke="#e11d48" stroke-width="1.6" fill="none"/>`
+      : `<path d="M46 ${headCy + 6} Q50 ${headCy + 9} 54 ${headCy + 6}" stroke="#0f172a" stroke-width="1.5" fill="none"/>`;
+
+    let weaponSvg = `<line x1="82" y1="30" x2="82" y2="104" stroke="#cbd5e1" stroke-width="3"/><polygon points="82,32 100,40 82,48" fill="#ef4444"/>`;
+    if (a.weapon === 'scepter') {
+      weaponSvg = `<line x1="82" y1="42" x2="82" y2="104" stroke="#facc15" stroke-width="3.5"/><circle cx="82" cy="38" r="6" fill="#38bdf8" stroke="#facc15" stroke-width="2"/>`;
+    } else if (a.weapon === 'sword') {
+      weaponSvg = `<polygon points="82,22 86,76 78,76" fill="#e2e8f0"/><rect x="74" y="76" width="16" height="4" fill="#facc15"/><rect x="80" y="80" width="4" height="14" fill="#78350f"/>`;
+    }
+
+    return `
+      <svg viewBox="0 0 110 120" width="${w}" height="${h}">
+        <path d="M${50 - shoulderHalf} ${bodyTop} Q50 ${bodyTop - 7} ${50 + shoulderHalf} ${bodyTop} L${50 + hemHalf} 106 L${50 - hemHalf} 106 Z" fill="${oMain}" stroke="${oTrim}" stroke-width="2"/>
+        <line x1="50" y1="${bodyTop - 2}" x2="50" y2="105" stroke="${oTrim}" stroke-width="2.5"/>
+        <circle cx="50" cy="${headCy}" r="${headR}" fill="${a.skin}"/>
+        ${blushSvg}
+        <circle cx="45" cy="${eyeY}" r="${eyeR}" fill="#0f172a"/>
+        <circle cx="55" cy="${eyeY}" r="${eyeR}" fill="#0f172a"/>
+        ${lashSvg}
+        ${mouthSvg}
+        ${elderSvg}
+        ${hairSvg}
+        ${weaponSvg}
+      </svg>
+    `;
   }
-  const L = q[0].toUpperCase(); dInfo.textContent = '찾는 중…';
-  const arr = await loadLetter(L);
-  if (!arr) { dInfo.textContent = `${L} 단어를 불러오지 못했어요`; dShow(null); return; }
-  const exact = arr.find(r => r[0].toLowerCase() === q);
-  D.list = arr.filter(r => r[0].toLowerCase().startsWith(q) && r[0].toLowerCase() !== q); D.shown = 60; D.letter = L; dRenderLetters();
-  dShow(exact || null);
-  dInfo.textContent = exact ? (D.list.length ? `"${q}"(으)로 시작하는 다른 단어 ${D.list.length}개` : '') : `"${q}" 단어가 없어요. 비슷한 단어 ${D.list.length}개`;
-  dRenderList();
-}
-function dOpen(){ dict.classList.remove('hidden'); document.body.style.overflow='hidden'; dRenderLetters(); if (!D.letter && !D.cur) dLetter('A'); }
-btnDict.onclick = dOpen;
-dClose.onclick = () => { stopAudio(); dict.classList.add('hidden'); document.body.style.overflow=''; };
-dGo.onclick = dDoSearch;
-dSearch.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); dSearch.blur(); dDoSearch(); } };
-let dTimer; dSearch.oninput = () => { clearTimeout(dTimer); dTimer = setTimeout(() => { if (dSearch.value.trim().length >= 2) dDoSearch(); }, 350); };
-dMore.onclick = () => { D.shown += 120; dRenderList(); };
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
-renderUser(); go(); pull(); qPull(); flush(); qFlush();
+  function updateCreateAvatarPreview() {
+    const av = {
+      gender: document.getElementById('c-gender').value,
+      age: document.getElementById('c-age').value,
+      skin: document.getElementById('c-skin').value,
+      hair: document.getElementById('c-hair').value,
+      hairColor: document.getElementById('c-hair-color').value,
+      outfit: document.getElementById('c-outfit').value,
+      weapon: document.getElementById('c-weapon').value
+    };
+    document.getElementById('create-avatar-preview').innerHTML = buildCharacterSvg(av);
+  }
 
-// ---------- 공부 알림 (안드로이드 앱: AndroidAlarm 으로 매일 같은 시간에 알림) ----------
-const NT_TITLE = '💬 매일 영문장', NT_BODY = '오늘의 한 문장을 만나 볼 시간이에요! ✨';
-let ntOn = store.get('notifyOn', false);
-function ntRender(){
-  ntToggle.className = 'w-full flex items-center justify-between p-3 rounded-2xl border-2 mb-3 bounce ' + (ntOn ? 'border-rose-300 bg-rose-50' : 'border-slate-100 bg-slate-50');
-  ntToggle.innerHTML = `<span class="font-black text-sm ${ntOn?'text-rose-500':'text-slate-400'}">${ntOn?'알림 켜짐':'알림 꺼짐'}</span>
-    <span class="w-12 h-7 rounded-full p-1 transition-colors ${ntOn?'bg-rose-400':'bg-slate-300'}"><span class="block w-5 h-5 rounded-full bg-white shadow transition-transform ${ntOn?'translate-x-5':''}"></span></span>`;
-  ntBody.style.opacity = ntOn ? 1 : .4; ntTime.disabled = !ntOn;
-  ntChips.innerHTML = ['07:30','12:30','19:00','21:00'].map(t => `<button onclick="ntTime.value='${t}'" class="py-1.5 rounded-xl text-[11px] font-black bounce ${ntTime.value===t?'bg-rose-400 text-white':'bg-rose-50 text-rose-500'}">${t}</button>`).join('');
-  ntMsg.textContent = window.AndroidAlarm ? '' : '💡 알림은 매일 영문장 앱(안드로이드)에서 받을 수 있어요. 웹에서는 시간만 저장돼요.';
-  btnNotify.textContent = ntOn ? '🔔 ' + ntTime.value : '🔔 알림';
-}
-function ntApply(){
-  if (!window.AndroidAlarm) return;
-  try {
-    if (ntOn) { const [hh, mm] = ntTime.value.split(':').map(Number); AndroidAlarm.set(hh, mm, NT_TITLE, NT_BODY); }
-    else AndroidAlarm.cancel();
-  } catch(e) {}
-}
-btnNotify.onclick = () => { ntTime.value = store.get('notifyTime', '19:00'); ntRender(); notifyModal.classList.remove('hidden'); };
-ntClose.onclick = () => notifyModal.classList.add('hidden');
-notifyModal.onclick = e => { if (e.target === notifyModal) notifyModal.classList.add('hidden'); };
-ntToggle.onclick = () => { ntOn = !ntOn; ntRender(); };
-ntTime.oninput = ntRender;
-ntSave.onclick = () => {
-  if (!ntTime.value) { ntMsg.textContent = '시간을 골라 주세요'; return; }
-  store.set('notifyOn', ntOn); store.set('notifyTime', ntTime.value); ntApply();
-  notifyModal.classList.add('hidden'); ntRender();
-  toast(ntOn ? `🔔 매일 ${ntTime.value}에 알려 줄게요` : '🔕 알림을 껐어요');
-};
-ntTime.value = store.get('notifyTime', '19:00'); ntRender(); if (ntOn) ntApply();   // 앱을 열 때마다 다시 등록 (안전)
+  let sfxOn = localStorage.getItem('landrich_sfx') !== 'false';
+  let bgmOn = false, audioCtx = null, bgmInterval = null;
+
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playSfx(type = 'click') {
+    if (!sfxOn) return;
+    try {
+      ensureAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
+      if (type === 'coin') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.setValueAtTime(1320, now + 0.08);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now); osc.stop(now + 0.25);
+      } else {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, now);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now); osc.stop(now + 0.09);
+      }
+    } catch (e) {}
+  }
+
+  function toggleSfx() {
+    sfxOn = !sfxOn;
+    localStorage.setItem('landrich_sfx', sfxOn);
+    updateAudioButtons();
+    if (sfxOn) playSfx('click');
+  }
+
+  function toggleBgm() {
+    bgmOn = !bgmOn;
+    updateAudioButtons();
+    if (bgmOn) {
+      ensureAudio();
+      const notes = [261.63, 329.63, 392.00, 493.88, 392.00, 329.63];
+      let step = 0;
+      const playStep = () => {
+        if (!bgmOn) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = notes[step % notes.length];
+        gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + 0.7);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.72);
+        step++;
+      };
+      playStep();
+      bgmInterval = setInterval(playStep, 750);
+    } else if (bgmInterval) {
+      clearInterval(bgmInterval);
+      bgmInterval = null;
+    }
+  }
+
+  function updateAudioButtons() {
+    const sBtn = document.getElementById('btn-sfx-toggle');
+    sBtn.textContent = sfxOn ? 'ON' : 'OFF';
+    sBtn.className = 'toggle-btn ' + (sfxOn ? 'on' : 'off');
+    const bBtn = document.getElementById('btn-bgm-toggle');
+    bBtn.textContent = bgmOn ? 'ON' : 'OFF';
+    bBtn.className = 'toggle-btn ' + (bgmOn ? 'on' : 'off');
+  }
+
+  function changeLanguage(lang) {
+    curLang = lang;
+    localStorage.setItem('landrich_lang', lang);
+    document.getElementById('login-lang-select').value = lang;
+    document.getElementById('settings-lang-select').value = lang;
+    applyTranslations();
+    renderCountryLabels();
+    if (selectedId) selectCountry(selectedId);
+  }
+
+  function applyTranslations() {
+    document.getElementById('txt-title').textContent = t('title');
+    document.getElementById('btn-my-loc').textContent = t('myLoc');
+    document.getElementById('btn-world').textContent = t('world');
+    document.getElementById('btn-shop').textContent = t('shop');
+    document.getElementById('btn-duel-list').textContent = t('duel');
+    document.getElementById('txt-start-banner').textContent = t('startBanner');
+    document.getElementById('lg-mine').textContent = t('lgMine');
+    document.getElementById('lg-enemy').textContent = t('lgEnemy');
+    document.getElementById('lg-neutral').textContent = t('lgNeutral');
+    document.getElementById('txt-settings-title').textContent = t('settings');
+    document.getElementById('txt-sfx-label').textContent = t('sfx');
+    document.getElementById('txt-bgm-label').textContent = t('bgm');
+    document.getElementById('txt-lang-label').textContent = t('lang');
+    document.getElementById('txt-shop-title').textContent = t('shopTitle');
+    document.getElementById('btn-logout').textContent = t('logout');
+    document.getElementById('btn-close-set').textContent = t('close');
+  }
+
+  const NAME_TO_ISO3 = {
+    'South Korea':'KOR','Korea, Republic of':'KOR','North Korea':'PRK','Dem. Rep. Korea':'PRK',
+    'Japan':'JPN','China':'CHN','Taiwan':'TWN','Mongolia':'MNG','Vietnam':'VNM','Thailand':'THA',
+    'Indonesia':'IDN','Philippines':'PHL','Malaysia':'MYS','Myanmar':'MMR','Cambodia':'KHM','Laos':'LAO',
+    'India':'IND','Pakistan':'PAK','Bangladesh':'BGD','Nepal':'NPL','Sri Lanka':'LKA','Kazakhstan':'KAZ',
+    'Uzbekistan':'UZB','Turkmenistan':'TKM','Kyrgyzstan':'KGZ','Tajikistan':'TJK','Afghanistan':'AFG',
+    'Saudi Arabia':'SAU','United Arab Emirates':'ARE','Turkey':'TUR','Iran':'IRN','Iraq':'IRQ',
+    'Israel':'ISR','Jordan':'JOR','Syria':'SYR','Oman':'OMN','Yemen':'YEM','Kuwait':'KWT','Qatar':'QAT',
+    'United States of America':'USA','United States':'USA','Canada':'CAN','Greenland':'GRL','Mexico':'MEX',
+    'Cuba':'CUB','Guatemala':'GTM','Honduras':'HND','Nicaragua':'NIC','Panama':'PAN','Costa Rica':'CRI',
+    'Brazil':'BRA','Argentina':'ARG','Chile':'CHL','Peru':'PER','Colombia':'COL','Venezuela':'VEN',
+    'Ecuador':'ECU','Bolivia':'BOL','Paraguay':'PRY','Uruguay':'URY','Guyana':'GUY','Suriname':'SUR',
+    'United Kingdom':'GBR','Ireland':'IRL','France':'FRA','Germany':'DEU','Italy':'ITA','Spain':'ESP',
+    'Portugal':'PRT','Netherlands':'NLD','Belgium':'BEL','Switzerland':'CHE','Austria':'AUT','Poland':'POL',
+    'Czech Republic':'CZE','Czechia':'CZE','Slovakia':'SVK','Hungary':'HUN','Romania':'ROU','Bulgaria':'BGR',
+    'Serbia':'SRB','Republic of Serbia':'SRB','Croatia':'HRV','Greece':'GRC','Sweden':'SWE','Norway':'NOR',
+    'Finland':'FIN','Denmark':'DNK','Iceland':'ISL','Lithuania':'LTU','Latvia':'LVA','Estonia':'EST',
+    'Ukraine':'UKR','Belarus':'BLR','Russia':'RUS','Russian Federation':'RUS',
+    'Egypt':'EGY','Morocco':'MAR','Algeria':'DZA','Tunisia':'TUN','Libya':'LBY','Sudan':'SDN',
+    'South Sudan':'SSD','Mauritania':'MRT','Mali':'MLI','Niger':'NER','Chad':'TCD','Senegal':'SEN',
+    'Guinea':'GIN','Ivory Coast':'CIV',"Cote d'Ivoire":'CIV','Burkina Faso':'BFA','Ghana':'GHA',
+    'Nigeria':'NGA','Cameroon':'CMR','Central African Republic':'CAF','Gabon':'GAB',
+    'Republic of the Congo':'COG','Democratic Republic of the Congo':'COD','Uganda':'UGA','Kenya':'KEN',
+    'Ethiopia':'ETH','Somalia':'SOM','Tanzania':'TZA','United Republic of Tanzania':'TZA',
+    'Angola':'AGO','Zambia':'ZMB','Malawi':'MWI','Mozambique':'MOZ','Zimbabwe':'ZWE','Botswana':'BWA',
+    'Namibia':'NAM','South Africa':'ZAF','Madagascar':'MDG',
+    'Australia':'AUS','New Zealand':'NZL','Papua New Guinea':'PNG','Antarctica':'ATA'
+  };
+
+  let map = null, geoJsonLayer = null, worldGeoData = null;
+  let labelMarkers = [], countries = [], countryMap = {}, polygonCenters = {};
+  let meData = null, selectedId = null, syncTimer = null;
+  let liveUsdBase = 0, liveDailyUsd = 0, liveSyncTime = Date.now(), liveTicker = null;
+  let worldNews = [], newsIndex = 0, newsRotateTimer = null;
+  let coinChartInstance = null;
+
+  function formatDisplayId(str) {
+    return String(str ?? '').replace(/@gmail\.com$/i, '').split('@')[0];
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[m]));
+  }
+
+  function getToken() { return localStorage.getItem(TOKEN_KEY) || ''; }
+  function setToken(t) { localStorage.setItem(TOKEN_KEY, t); }
+  function clearToken() { localStorage.removeItem(TOKEN_KEY); }
+  function authHeaders() {
+    const token = getToken();
+    const h = { 'Content-Type': 'application/json' };
+    if (token) h['Authorization'] = 'Bearer ' + token;
+    return h;
+  }
+
+  async function handleGoogleCredential(response) {
+    const msgEl = document.getElementById('auth-msg');
+    msgEl.textContent = '...';
+    try {
+      const res = await fetch(API + '/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential: response.credential })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok || !data.token) {
+        msgEl.textContent = data.error || 'Login failed';
+        return;
+      }
+      setToken(data.token);
+      document.getElementById('login-gate').classList.add('hidden');
+      playSfx('coin');
+      await startGameWorld();
+    } catch (e) {
+      msgEl.textContent = 'Server connection error';
+    }
+  }
+
+  function renderGoogleButton() {
+    if (!window.google || !google.accounts || !google.accounts.id) {
+      setTimeout(renderGoogleButton, 250);
+      return;
+    }
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGoogleCredential });
+    google.accounts.id.renderButton(
+      document.getElementById('google-btn-wrap'),
+      { theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'pill', width: 260 }
+    );
+  }
+
+  async function changeMyCountryColor(hexColor) {
+    try {
+      const res = await fetch(API + '/user/color', {
+        method: 'POST', headers: authHeaders(), body: JSON.stringify({ color: hexColor })
+      });
+      const data = await res.json();
+      if (!data.ok) return gameAlert(data.error, '색상 변경 불가', '⚠️');
+      if (meData && meData.user) meData.user.country_color = data.country_color;
+      const lgColor = document.getElementById('lg-mine-color');
+      if (lgColor) lgColor.style.background = data.country_color;
+      if (geoJsonLayer) geoJsonLayer.setStyle(getCountryStyle);
+      renderCountryLabels();
+      playSfx('click');
+    } catch (e) {}
+  }
+
+  function logoutUser() {
+    clearToken();
+    if (syncTimer) clearInterval(syncTimer);
+    location.reload();
+  }
+
+  function setConnStatus(isOnline) {
+    const dot = document.getElementById('conn-status');
+    dot.classList.remove('online', 'offline');
+    dot.classList.add(isOnline ? 'online' : 'offline');
+  }
+
+  function resolveIso3(feature) {
+    if (feature.id && countryMap[feature.id]) return feature.id;
+    const p = feature.properties || {};
+    if (p.ISO_A3 && countryMap[p.ISO_A3]) return p.ISO_A3;
+    if (p.name && NAME_TO_ISO3[p.name]) return NAME_TO_ISO3[p.name];
+    return feature.id || null;
+  }
+
+  async function initMapOnce() {
+    if (map) return;
+    map = L.map('map', {
+      center: [36, 127], zoom: 3, minZoom: 2, maxZoom: 4,
+      worldCopyJump: true, maxBounds: [[-86, -Infinity], [86, Infinity]], maxBoundsViscosity: 1.0
+    });
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Physical_Map/MapServer/tile/{z}/{y}/{x}', {
+      attribution: '&copy; Esri', maxZoom: 8
+    }).addTo(map);
+    map.on('zoomend', renderCountryLabels);
+
+    try {
+      const geoRes = await fetch(WORLD_GEOJSON_URL);
+      worldGeoData = await geoRes.json();
+    } catch (e) {}
+  }
+
+  async function startGameWorld() {
+    await initMapOnce();
+    const ok = await refreshAll();
+    if (!ok) {
+      clearToken();
+      document.getElementById('login-gate').classList.remove('hidden');
+      renderGoogleButton();
+      return;
+    }
+    if (syncTimer) clearInterval(syncTimer);
+    syncTimer = setInterval(refreshAll, 10000);
+
+    if (liveTicker) clearInterval(liveTicker);
+    liveTicker = setInterval(updateLiveUsdTicker, 1000);
+    if (newsRotateTimer) clearInterval(newsRotateTimer);
+    newsRotateTimer = setInterval(() => {
+      if (worldNews.length > 1) {
+        newsIndex = (newsIndex + 1) % worldNews.length;
+        renderNewsTicker();
+      }
+    }, 4500);
+  }
+
+  function getCurrentLiveProducedUsd() {
+    const elapsedDays = (Date.now() - liveSyncTime) / (24 * 3600 * 1000);
+    return liveUsdBase + (liveDailyUsd * Math.max(0, elapsedDays));
+  }
+
+  function updateLiveUsdTicker() {
+    const currentUsd = getCurrentLiveProducedUsd();
+    document.getElementById('prod-usd-display').textContent = currentUsd.toFixed(2);
+    const shopProd = document.getElementById('shop-prod-usd');
+    if (shopProd) shopProd.textContent = currentUsd.toFixed(2);
+
+    const claimableCoins = Math.floor(currentUsd / COIN_USD);
+    const btnDaily = document.getElementById('btn-daily');
+    btnDaily.textContent = claimableCoins >= 1
+      ? `+$${(claimableCoins * COIN_USD).toLocaleString()} → +${claimableCoins}🪙`
+      : `$${liveDailyUsd.toLocaleString()}/day`;
+    btnDaily.disabled = claimableCoins < 1;
+  }
+
+  function zoomWorld() { playSfx('click'); if (map) map.flyTo([25, 20], 2, { duration: 0.9 }); }
+  function goToMyLocation() {
+    playSfx('click');
+    if (!map || !meData) return;
+    const curId = (meData.user && meData.user.current_city_id) || 'KOR';
+    const target = countryMap[curId] || countryMap['KOR'];
+    const pos = polygonCenters[curId] || (target ? [target.lat, target.lng] : [36.5, 127.8]);
+    map.flyTo(pos, 4, { duration: 0.9 });
+    if (target) selectCountry(target.city_id);
+  }
+
+  async function refreshAll() {
+    try {
+      const [meOk, cOk] = await Promise.all([loadMe(), loadCountries()]);
+      const allOk = meOk && cOk;
+      setConnStatus(allOk);
+      return allOk;
+    } catch (e) {
+      setConnStatus(false);
+      return false;
+    }
+  }
+
+  async function loadMe() {
+    const res = await fetch(API + '/me', { headers: authHeaders() });
+    if (res.status === 401) return false;
+    const data = await res.json();
+    if (!data.ok) return false;
+    meData = data;
+    if (data.coinUsdRate) COIN_USD = Number(data.coinUsdRate);
+    const u = data.user;
+
+    const cleanId = formatDisplayId(u.nickname);
+    document.getElementById('user-badge').textContent = `👤 ${cleanId}`;
+    document.getElementById('coin-display').textContent = Number(u.coins || 0).toLocaleString();
+    document.getElementById('usd-display').textContent = (Number(u.coins || 0) * COIN_USD).toLocaleString();
+    document.getElementById('owned-display').textContent = data.ownedCount || 0;
+    const myColor = (u && u.country_color) || '#2563eb';
+    const picker = document.getElementById('my-color-picker');
+    if (picker) {
+      picker.value = myColor;
+      picker.style.display = (data.ownedCount || 0) > 0 ? 'inline-block' : 'none';
+    }
+    const lgColor = document.getElementById('lg-mine-color');
+    if (lgColor) lgColor.style.background = myColor;
+
+    if (data.needsCharacter) {
+      document.getElementById('create-fixed-id').textContent = cleanId;
+      updateCreateAvatarPreview();
+      document.getElementById('create-char-modal').classList.add('open');
+      document.getElementById('start-banner').classList.add('hidden');
+    } else {
+      document.getElementById('create-char-modal').classList.remove('open');
+      document.getElementById('start-banner').classList.toggle('hidden', !data.needsStartSelection);
+    }
+
+    liveUsdBase = Number(data.producedUsd || 0);
+    liveDailyUsd = Number(data.totalDailyUsd || 0);
+    liveSyncTime = Date.now();
+    updateLiveUsdTicker();
+    return true;
+  }
+
+  async function submitCreateCharacter() {
+    const payload = {
+      gender: document.getElementById('c-gender').value,
+      age: document.getElementById('c-age').value,
+      skin: document.getElementById('c-skin').value,
+      hair: document.getElementById('c-hair').value,
+      hairColor: document.getElementById('c-hair-color').value,
+      outfit: document.getElementById('c-outfit').value,
+      weapon: document.getElementById('c-weapon').value
+    };
+    const res = await fetch(API + '/character/create', {
+      method: 'POST', headers: authHeaders(), body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!data.ok) return gameAlert(data.error, '오류', '⚠️');
+    playSfx('coin');
+    document.getElementById('create-char-modal').classList.remove('open');
+    await gameAlert('지휘관 캐릭터가 생성되었습니다!\n이제 지도에서 첫 국적을 취득할 국가를 선택해 주세요.', '캐릭터 생성 완료', '✨');
+    await refreshAll();
+  }
+
+  function openStatusModal() {
+    if (!meData || !meData.user) return;
+    playSfx('click');
+    const u = meData.user;
+    const cleanId = formatDisplayId(u.nickname);
+
+    document.getElementById('status-avatar-view').innerHTML = buildCharacterSvg(u.avatar);
+    document.getElementById('st-fixed-id').textContent = cleanId;
+    const repScore = meData.reputation != null ? Number(meData.reputation) : (((meData.ownedCountries || []).length * 100) + ((meData.residencies || []).length * 10));
+    document.getElementById('st-reputation').textContent = `⭐ ${repScore.toLocaleString()}점`;
+
+    // 국적란: 취득한 모든 국적을 '+' 로 이어서 누적 표시
+    const nats = meData.nationalities || [];
+    document.getElementById('st-nationalities').textContent = nats.length > 0
+      ? nats.map(n => `${getFlagEmoji(n.city_id)} ${getLocalizedCountryName(n.city_id, n.name_ko)}`).join(' + ')
+      : '미취득 (첫 국가를 선택하세요)';
+
+    const ownedNames = (meData.ownedCountries || []).map(c => getLocalizedCountryName(c.city_id, c.name_ko));
+    document.getElementById('st-owned-names').textContent = ownedNames.length > 0 ? ownedNames.join(', ') : '없음';
+
+    const coinUsd = Number(u.coins || 0) * COIN_USD;
+    const prodUsd = getCurrentLiveProducedUsd();
+    document.getElementById('st-usd').textContent = `$${(coinUsd + prodUsd).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+    document.getElementById('st-coins').textContent = `${Number(u.coins || 0).toLocaleString()} 🪙`;
+
+    const listEl = document.getElementById('st-territory-list');
+    let html = '';
+
+    (meData.ownedCountries || []).forEach(c => {
+      html += `
+        <div class="territory-item" style="border-left:3px solid #3b82f6;">
+          <div><strong>👑 ${escapeHtml(getLocalizedCountryName(c.city_id, c.name_ko))}</strong> <span style="color:#94a3b8;">(주권 국가)</span></div>
+          <span style="color:#4ade80;">+$${c.daily_usd.toLocaleString()}/day</span>
+        </div>
+      `;
+    });
+
+    (meData.residencies || []).forEach(r => {
+      html += `
+        <div class="territory-item" style="border-left:3px solid ${r.rescued ? '#ef4444' : '#f59e0b'};">
+          <div>
+            <strong>${r.rescued ? '🚨' : '📈'} ${escapeHtml(getLocalizedCountryName(r.city_id, r.country_name))}</strong> · ${escapeHtml(r.city_name)}
+            ${r.rescued ? '<span style="color:#fca5a5;font-size:10px;">(48h 구조 보너스 2x)</span>' : ''}
+          </div>
+          <span style="color:#4ade80;">+$${(r.daily_coins * COIN_USD).toLocaleString()}/day</span>
+        </div>
+      `;
+    });
+
+    listEl.innerHTML = html || '<div style="color:#64748b;font-size:12px;padding:8px 0;">보유 국가 및 투자 중인 시티가 없습니다.</div>';
+    document.getElementById('status-modal').classList.add('open');
+  }
+
+  async function loadCountries() {
+    const res = await fetch(API + '/cities', { headers: authHeaders() });
+    if (res.status === 401) return false;
+    const data = await res.json();
+    if (!data.ok) return false;
+    countries = data.cities || [];
+    if (Array.isArray(data.news)) {
+      worldNews = data.news;
+      renderNewsTicker();
+    }
+    countryMap = {};
+    countries.forEach(c => { countryMap[c.city_id] = c; });
+
+    if (!geoJsonLayer) renderWorldPolygons();
+    else geoJsonLayer.setStyle(getCountryStyle);
+    renderCountryLabels();
+    return true;
+  }
+
+  function getCountryStyle(feature) {
+    const iso3 = resolveIso3(feature);
+    const c = iso3 ? countryMap[iso3] : null;
+    const isSelected = selectedId && selectedId === iso3;
+    if (!c) return { fillColor: '#334155', fillOpacity: 0.25, color: '#94a3b8', weight: 0.7 };
+
+    let fillColor = '#16a34a';
+    if (c.is_mine) fillColor = (meData && meData.user && meData.user.country_color) || '#2563eb';
+    else if (c.owner_id) fillColor = c.owner_color || '#ea580c';
+
+    return {
+      fillColor,
+      fillOpacity: isSelected ? 0.82 : 0.58,
+      color: isSelected ? '#facc15' : (c.is_adjacent_to_me ? '#4ade80' : (c.disaster_count > 0 ? '#f87171' : '#f8fafc')),
+      weight: isSelected ? 2.5 : (c.is_adjacent_to_me ? 2.0 : 1.2)
+    };
+  }
+
+  function renderWorldPolygons() {
+    if (!worldGeoData) return;
+    if (geoJsonLayer) map.removeLayer(geoJsonLayer);
+    polygonCenters = {};
+    const USE_DB_CENTER = new Set(['RUS','USA','FRA','NOR','GBR','NLD','DNK','IDN','PHL','JPN','CAN','CHL','GRL','ATA']);
+
+    geoJsonLayer = L.geoJSON(worldGeoData, {
+      style: getCountryStyle,
+      onEachFeature: (feature, layer) => {
+        const iso3 = resolveIso3(feature);
+        if (!iso3 || !countryMap[iso3]) return;
+        if (!USE_DB_CENTER.has(iso3) && layer.getBounds) {
+          const center = layer.getBounds().getCenter();
+          if (center) polygonCenters[iso3] = [center.lat, center.lng];
+        }
+        layer.on('click', () => { playSfx('click'); selectCountry(iso3); });
+        layer.on('mouseover', () => { if (selectedId !== iso3) layer.setStyle({ fillOpacity: 0.75, weight: 2 }); });
+        layer.on('mouseout', () => { geoJsonLayer.resetStyle(layer); });
+      }
+    }).addTo(map);
+  }
+
+  function renderCountryLabels() {
+    labelMarkers.forEach(m => map.removeLayer(m));
+    labelMarkers = [];
+    const zoom = map ? map.getZoom() : 3;
+
+    countries.forEach(c => {
+      const pos = polygonCenters[c.city_id] || (c.lat != null ? [c.lat, c.lng] : null);
+      if (!pos) return;
+      if (zoom <= 2 && c.tier > 1 && c.city_id !== 'GRL' && c.city_id !== 'ATA') return;
+      if (zoom === 3 && c.tier > 2 && c.city_id !== 'PRK' && c.disaster_count === 0 && !c.is_adjacent_to_me) return;
+
+      let cls = 'country-label';
+      if (c.is_mine) cls += ' mine';
+      else if (c.owner_id) cls += ' enemy';
+      if (c.is_adjacent_to_me) cls += ' adj';
+      const isHereCountry = !!(meData && meData.user && meData.user.current_city_id === c.city_id && !meData.needsStartSelection);
+      if (isHereCountry) cls += ' here';
+      if (c.disaster_count > 0) cls += ' disaster';
+
+      const localName = getLocalizedCountryName(c.city_id, c.name_ko);
+      const ownerClean = formatDisplayId(c.owner_name);
+      const ownerTag = c.owner_id && !c.is_mine ? ` · ${escapeHtml(ownerClean)}` : '';
+      const disTag = c.disaster_count > 0 ? ` ⚠️` : '';
+      const labelBg = c.is_mine
+        ? ((meData && meData.user && meData.user.country_color) || '#2563eb')
+        : (c.owner_id ? (c.owner_color || '#ea580c') : '');
+      const myLabelStyle = labelBg ? ` style="background:${labelBg};"` : '';
+      const labelHtml = isHereCountry
+        ? `<div class="map-player-wrap"><div class="map-avatar-stand">${buildCharacterSvg(meData.user.avatar, 38, 42)}</div><div class="${cls}"${myLabelStyle}>${escapeHtml(localName)}${ownerTag}${disTag}</div></div>`
+        : `<div class="${cls}"${myLabelStyle}>${escapeHtml(localName)}${ownerTag}${disTag}</div>`;
+      const icon = L.divIcon({
+        className: '',
+        html: labelHtml,
+        iconSize: isHereCountry ? [110, 62] : [96, 20],
+        iconAnchor: isHereCountry ? [55, 52] : [48, 10]
+      });
+
+      const m = L.marker(pos, { icon, interactive: true }).addTo(map);
+      m.on('click', () => { playSfx('click'); selectCountry(c.city_id); });
+      labelMarkers.push(m);
+    });
+  }
+
+  async function selectCountry(countryId) {
+    selectedId = countryId;
+    if (geoJsonLayer) geoJsonLayer.setStyle(getCountryStyle);
+    document.getElementById('panel').classList.remove('hidden');
+
+    try {
+      const res = await fetch(API + '/cities/' + encodeURIComponent(countryId), { headers: authHeaders() });
+      const data = await res.json();
+      if (!data.ok) return gameAlert(data.error, '오류', '⚠️');
+      renderPanel(data.city);
+    } catch (e) {}
+  }
+
+  function renderPanel(country) {
+    const localName = getLocalizedCountryName(country.city_id, country.name_ko);
+    document.getElementById('panel-title').textContent = `${getFlagEmoji(country.city_id)} ${localName} [${country.city_id}]`;
+
+    let badge = '<span class="badge badge-neutral">중립 국가</span>';
+    if (country.is_mine) badge = '<span class="badge badge-my">내 통치 국가</span>';
+    else if (country.owner_id) badge = `<span class="badge badge-enemy" style="background:${country.owner_color || '#dc2626'};">🏛️ ${escapeHtml(formatDisplayId(country.owner_name))} 대통령</span>`;
+    if (country.has_nationality) badge += ` <span class="badge badge-my">국적 보유</span>`;
+
+    // 근접 나라인지 떨어져 있는 나라인지 확실한 배지 구분
+    const isVisitingHere = !!(meData && meData.user && meData.user.current_city_id === country.city_id && !country.needs_start_selection);
+    const proximityBadge = isVisitingHere
+      ? '<span class="badge badge-my">📍 현재 방문 중인 국가</span>'
+      : country.is_bordering_current
+        ? '<span class="badge badge-adj">🔗 육지 근접 국가 (이동 1🪙~)</span>'
+        : '<span class="badge badge-far">✈️ 원거리 국가 (이동 2~3🪙)</span>';
+
+    const adjHtml = (country.adjacent || []).map(a =>
+      `<span style="color:${a.is_mine ? '#60a5fa' : '#cbd5e1'}">${escapeHtml(getLocalizedCountryName(a.id, a.name))}</span>`
+    ).join(', ') || '섬나라 / 육지 국경 없음';
+
+    // 이미 첫 국가를 선택했다면 다른 나라 수도(1번)도 유료 '투자' 버튼으로 표시
+    const citiesHtml = (country.city_slots || []).map(s => {
+      const isCap = s.is_capital;
+      const dis = s.disaster;
+
+      let actionBtnHtml = '';
+      if (dis) {
+        actionBtnHtml = `<button class="btn-mini red" onclick="investOrRescueCity('${country.city_id}', ${s.slot_index}, ${s.rescue_cost}, true, '${escapeHtml(dis.name)}')">🚨 구조 (${s.rescue_cost}🪙)</button>`;
+      } else if (s.is_joined) {
+        actionBtnHtml = `<span style="color:#60a5fa;font-weight:800;font-size:11px;">✅ 투자중</span>`;
+      } else if (country.needs_start_selection && isCap) {
+        actionBtnHtml = `<button class="btn-mini gold" onclick="chooseStartCountry('${country.city_id}')">시작 본국 선택</button>`;
+      } else if (!isVisitingHere) {
+        actionBtnHtml = `<button class="btn-mini gray" disabled title="이 국가에 방문 중이어야 투자할 수 있습니다">방문 필요 (${s.cost_coins}🪙)</button>`;
+      } else {
+        actionBtnHtml = `<button class="btn-mini ${isCap ? 'gold' : ''}" onclick="investOrRescueCity('${country.city_id}', ${s.slot_index}, ${s.cost_coins}, false, '')">투자 (${s.cost_coins}🪙)</button>`;
+      }
+
+      return `
+        <div class="city-slot-row ${dis ? 'disaster-row' : (isCap ? 'capital' : '')} ${s.is_joined ? 'joined' : ''}">
+          <div>
+            <div style="font-weight:800;color:${dis ? '#fca5a5' : (isCap ? '#fcd34d' : '#f8fafc')};">
+              ${isCap ? '🏛️' : '🏙️'} ${escapeHtml(s.city_name)}
+              <span style="color:#38bdf8;font-size:11px;">(👥 ${s.resident_count}명)</span>
+            </div>
+            ${dis ? `
+              <div style="font-size:11px;color:#f87171;font-weight:800;margin-top:2px;">
+                ⚠️ 재난 발생: ${escapeHtml(dis.name)} (구조 1🪙 고정 · 해결 시 48시간 수익 2배)
+              </div>
+            ` : `
+              <div style="font-size:11px;color:#4ade80;margin-top:2px;">
+                수익: +$${s.daily_usd.toLocaleString()}/day ${s.boost_active ? '<span style="color:#facc15;font-weight:800;">(⚡48h 구조 2배)</span>' : ''} ${s.resident_count > 0 ? `<span style="color:#94a3b8;">· 투자자 증가로 비용 상승</span>` : ''}
+              </div>
+            `}
+          </div>
+          <div>${actionBtnHtml}</div>
+        </div>
+      `;
+    }).join('');
+
+    const isHere = meData && meData.user && meData.user.current_city_id === country.city_id && !country.needs_start_selection;
+    const travelCost = country.travel_cost || 1;
+    const duelCost = country.current_bet || country.base_price;
+
+    let primaryActionHtml = '';
+    if (country.needs_start_selection) {
+      primaryActionHtml = `<button class="action btn-start" onclick="chooseStartCountry('${country.city_id}')">${t('startChooseBtn')}</button>`;
+    } else if (!country.owner_id) {
+      const invCnt = country.invested_count || 0;
+      const totCnt = country.tenant_slots || (country.city_slots ? country.city_slots.length : 1);
+      primaryActionHtml = `<button class="action btn-secondary" disabled>🏛️ 수도 포함 전 시티 투자 시 대통령 취임 (${invCnt} / ${totCnt} 완료)</button>`;
+    } else if (country.is_mine) {
+      primaryActionHtml = `<button class="action btn-secondary" disabled>${t('myLand')}</button>`;
+    } else {
+      primaryActionHtml = `<button class="action btn-challenge" onclick="challengeCountry('${country.city_id}')">${t('duelBtn')} (${duelCost}🪙 / $${(duelCost * COIN_USD).toLocaleString()})</button>`;
+    }
+
+    document.getElementById('panel-body').innerHTML = `
+      <div class="info-row"><span class="label">${t('status')}</span><span class="value">${badge}</span></div>
+      <div class="info-row"><span class="label">${t('borderType')}</span><span class="value">${proximityBadge}</span></div>
+      <div class="info-row"><span class="label">${t('price')}</span><span class="value">${country.base_price} 🪙 ($${(country.base_price * COIN_USD).toLocaleString()})</span></div>
+      <div class="info-row"><span class="label">${t('duelBet')}</span><span class="value" style="color:#facc15">${duelCost} 🪙 ($${(duelCost * COIN_USD).toLocaleString()})</span></div>
+      <div class="info-row"><span class="label">${t('income')}</span><span class="value" style="color:#4ade80">+$${(country.estimated_income_usd || country.estimated_income * COIN_USD).toLocaleString()}/day</span></div>
+      <div class="info-row"><span class="label">${t('adj')}</span><span class="value" style="font-size:11px;max-width:190px">${adjHtml}</span></div>
+
+      <div class="actions">
+        ${!country.needs_start_selection ? `
+          <button class="action btn-travel" ${isHere ? 'disabled' : ''} onclick="openTravelModal('${country.city_id}', '${escapeHtml(localName)}', ${travelCost}, ${!!country.is_bordering_current})">
+            ${isHere ? t('here') : `${t('travel')} (이동수단 선택)`}
+          </button>
+        ` : ''}
+        ${primaryActionHtml}
+      </div>
+
+      <div class="slots-wrap">
+        <div class="slots-title">📈 국가 내 시티(도시) 투자 · 방문 중에만 투자 가능 (전 시티 투자 시 국적 취득 & 중립국 대통령 취임)</div>
+        <div class="cities-list">${citiesHtml}</div>
+      </div>
+    `;
+  }
+
+  function closePanel() {
+    document.getElementById('panel').classList.add('hidden');
+    selectedId = null;
+    if (geoJsonLayer) geoJsonLayer.setStyle(getCountryStyle);
+  }
+
+  async function chooseStartCountry(id) {
+    const c = countryMap[id];
+    const name = c ? getLocalizedCountryName(id, c.name_ko) : id;
+    const ok = await gameConfirm(`[${name} (${id})] 국민으로 시작하시겠습니까?\n선택 즉시 해당 국가의 국적을 얻고 수도에 자동 정착합니다.`, '시작 국가 선택', '🏳️');
+    if (!ok) return;
+
+    const res = await fetch(API + '/start-country', {
+      method: 'POST', headers: authHeaders(), body: JSON.stringify({ city_id: id })
+    });
+    const data = await res.json();
+    if (!data.ok) return gameAlert(data.error, '오류', '⚠️');
+    playSfx('coin');
+    await gameAlert(data.message, '건국 및 수도 정착 완료', '🎉');
+    await refreshAll();
+    selectCountry(id);
+  }
+
+  function openTravelModal(id, countryName, baseCost, isBordering) {
+    playSfx('click');
+    const fromId = (meData && meData.user && meData.user.current_city_id) || 'KOR';
+    const fromCont = COUNTRY_CONTINENT[fromId] || 'AS';
+    const toCont = COUNTRY_CONTINENT[id] || 'AS';
+    const isIntercontinental = fromCont !== toCont;
+    const isSeaCrossing = isIntercontinental || ISLAND_COUNTRIES.has(fromId) || ISLAND_COUNTRIES.has(id);
+
+    const fromName = countryMap[fromId] ? getLocalizedCountryName(fromId, countryMap[fromId].name_ko) : fromId;
+    document.getElementById('travel-route-info').innerHTML = `
+      <div><strong>${escapeHtml(fromName)}</strong> (${CONTINENT_NAMES[fromCont] || fromCont}) → <strong>${escapeHtml(countryName)}</strong> (${CONTINENT_NAMES[toCont] || toCont})</div>
+      <div style="margin-top:4px;color:${isIntercontinental ? '#facc15' : '#4ade80'};font-weight:700;">
+        ${isIntercontinental ? '🌍 대륙간 이동입니다. 비행기만 이용할 수 있습니다.' : (isBordering ? '🔗 육지 인접 국가입니다. 차량·기차·비행기 이용 가능!' : (isSeaCrossing ? '🌊 해상 구간이 포함되어 비행기만 이용할 수 있습니다.' : '🚄 같은 대륙 내 이동입니다. 기차·비행기 이용 가능!'))}
+      </div>
+    `;
+
+    const options = [
+      {
+        mode: 'car', icon: '🚗', label: '차량',
+        cost: 1,
+        enabled: !isIntercontinental && !isSeaCrossing && isBordering,
+        reason: isIntercontinental ? '대륙간 이동 불가' : (isSeaCrossing ? '해상 구간 불가' : (!isBordering ? '육지 인접국만 가능' : '육로 이동'))
+      },
+      {
+        mode: 'train', icon: '🚂', label: '기차',
+        cost: isBordering ? 1 : 2,
+        enabled: !isIntercontinental && !isSeaCrossing,
+        reason: isIntercontinental ? '대륙간 이동 불가' : (isSeaCrossing ? '해상 구간 불가' : '대륙 철도 이동')
+      },
+      {
+        mode: 'plane', icon: '✈️', label: '비행기',
+        cost: isIntercontinental ? (baseCost || 3) : (isBordering ? 2 : (baseCost || 3)),
+        enabled: true,
+        reason: isIntercontinental ? '대륙간 항공 직항' : '고속 항공 이동'
+      }
+    ];
+
+    document.getElementById('travel-options').innerHTML = options.map(o => `
+      <button class="transport-btn" ${o.enabled ? '' : 'disabled'} onclick="confirmTravelWith('${id}', '${escapeHtml(countryName)}', '${o.label}', '${o.icon}', ${o.cost})">
+        <div>
+          <div style="font-size:14px;font-weight:800;">${o.icon} ${o.label}</div>
+          <div style="font-size:11px;color:${o.enabled ? '#94a3b8' : '#f87171'};margin-top:2px;">${o.reason}</div>
+        </div>
+        <div style="font-size:14px;font-weight:900;color:${o.enabled ? '#facc15' : '#64748b'};">${o.cost} 🪙</div>
+      </button>
+    `).join('');
+
+    document.getElementById('travel-modal').classList.add('open');
+  }
+
+  async function confirmTravelWith(id, countryName, transportLabel, transportIcon, cost) {
+    closeModal('travel-modal');
+    const ok = await gameConfirm(
+      `"${transportLabel}"(으)로 "${cost}코인 비용 발생"\n[${countryName} (${id})]로 이동 하시겠습니까?`,
+      `${transportIcon} 이동 확인`,
+      transportIcon
+    );
+    if (!ok) return;
+
+    const res = await fetch(API + '/travel/' + encodeURIComponent(id), {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ transport: transportLabel, expected_cost: cost })
+    });
+    const data = await res.json();
+    if (!data.ok) return gameAlert(data.error, '이동 불가', '⚠️');
+    playSfx('click');
+    await gameAlert(`[${countryName}]에 ${transportLabel}(으)로 도착 완료! (-${data.cost} 코인)`, '방문 시작', transportIcon);
+    await refreshAll();
+    selectCountry(id);
+  }
+
+  async function claimCountry(id) {
+    const res = await fetch(API + '/cities/' + encodeURIComponent(id) + '/claim', { method: 'POST', headers: authHeaders() });
+    const data = await res.json();
+    if (!data.ok) return gameAlert(data.error, '대통령 취임 불가', '⚠️');
+    playSfx('coin');
+    await gameAlert(data.message, '영토 확장 성공', '🚩');
+    await refreshAll();
+    selectCountry(id);
+  }
+
+  async function challengeCountry(id) {
+    const res = await fetch(API + '/cities/' + encodeURIComponent(id) + '/challenge', { method: 'POST', headers: authHeaders() });
+    const data = await res.json();
+    if (!data.ok) return gameAlert(data.error, '대결 신청 불가', '⚠️');
+    playSfx('coin');
+    await gameAlert(data.message, '12:00 정복 대결 접수', '🎲');
+    await refreshAll();
+    selectCountry(id);
+  }
+
+  async function investOrRescueCity(id, slotIndex, cost, isDisaster, disasterName) {
+    if (!isDisaster && (!meData || !meData.user || meData.user.current_city_id !== id || meData.needsStartSelection)) {
+      return gameAlert('투자하려면 먼저 해당 국가로 이동하여 방문 중이어야 합니다.', '방문 필요', '✈️');
+    }
+    if (isDisaster) {
+      const ok = await gameConfirm(`🚨 [${disasterName}] 재난 발생 지역입니다!\n긴급 구조 자금 1 코인을 투입하여 구조하시겠습니까?\n(구조 성공 시 재난이 복구되고 해당 시티에 48시간 동안 수익률 2배 보너스가 적용됩니다)`, '긴급 재난 구조', '🚨');
+      if (!ok) return;
+    } else if (cost > 0) {
+      const ok = await gameConfirm(`📈 이 시티에 ${cost} 코인을 투자하시겠습니까?\n(해당 국가의 모든 시티 투자 달성 시 국적을 추가 취득합니다)`, '시티 투자 확인', '📈');
+      if (!ok) return;
+    }
+    const res = await fetch(API + '/cities/' + encodeURIComponent(id) + '/rent', {
+      method: 'POST', headers: authHeaders(), body: JSON.stringify({ slot_index: slotIndex })
+    });
+    const data = await res.json();
+    if (!data.ok) return gameAlert(data.error, '처리 실패', '⚠️');
+    playSfx('coin');
+    await gameAlert(data.message, isDisaster ? '긴급 구조 완료' : '시티 투자 완료', isDisaster ? '🚨' : '📈');
+    await refreshAll();
+    selectCountry(id);
+  }
+
+  async function claimDailyIncome() {
+    const res = await fetch(API + '/income/claim', { method: 'POST', headers: authHeaders() });
+    const data = await res.json();
+    if (!data.ok) return gameAlert(data.error, '정산 안내', '💵');
+    playSfx('coin');
+    await gameAlert(`💵 $${data.usedUsd.toLocaleString()} → +${data.earned} 🪙 정산 완료!`, '수익 정산 완료', '💰');
+    await refreshAll();
+    if (document.getElementById('shop-modal').classList.contains('open')) openShopModal();
+  }
+
+  function openShopModal() {
+    playSfx('click');
+    if (meData && meData.user) {
+      document.getElementById('shop-my-coins').textContent = Number(meData.user.coins || 0).toLocaleString();
+      document.getElementById('shop-my-usd').textContent = (Number(meData.user.coins || 0) * COIN_USD).toLocaleString();
+      document.getElementById('shop-delay-count').textContent = Number(meData.user.delay_items || 0);
+    }
+    updateLiveUsdTicker();
+    document.getElementById('shop-modal').classList.add('open');
+  }
+
+  async function buyDelayItem() {
+    const ok = await gameConfirm('⏳ 주사위 대결 연기권을 30 코인에 구매하시겠습니까?', '아이템 구매', '⏳');
+    if (!ok) return;
+    const res = await fetch(API + '/shop/buy-delay', { method: 'POST', headers: authHeaders() });
+    const data = await res.json();
+    if (!data.ok) return gameAlert(data.error, '구매 실패', '⚠️');
+    playSfx('coin');
+    await gameAlert(data.message, '구매 완료', '⏳');
+    await refreshAll();
+    openShopModal();
+  }
+
+  async function useDelayItem(chId) {
+    const ok = await gameConfirm('⏳ 보유한 연기권 1개를 사용해 이 대결을 24시간 연기하시겠습니까?\n(대결당 1회만 사용 가능)', '대결 연기', '⏳');
+    if (!ok) return;
+    const res = await fetch(API + '/challenges/' + encodeURIComponent(chId) + '/delay', { method: 'POST', headers: authHeaders() });
+    const data = await res.json();
+    if (!data.ok) return gameAlert(data.error, '연기 불가', '⚠️');
+    playSfx('coin');
+    await gameAlert(data.message, '대결 연기 완료', '⏳');
+    await refreshAll();
+    openChallengeModal();
+  }
+
+  async function buyShopCoins(coins) {
+    const res = await fetch(API + '/shop/buy', {
+      method: 'POST', headers: authHeaders(), body: JSON.stringify({ coins })
+    });
+    const data = await res.json();
+    if (!data.ok) return gameAlert(data.error, '충전 실패', '⚠️');
+    playSfx('coin');
+    await gameAlert(data.message, '상점 충전 완료', '🛒');
+    await refreshAll();
+    openShopModal();
+  }
+
+  function openSettingsModal() {
+    playSfx('click');
+    updateAudioButtons();
+    document.getElementById('settings-lang-select').value = curLang;
+    document.getElementById('settings-modal').classList.add('open');
+  }
+
+  function renderCoinChartCanvas(history, pct) {
+    const labels = history.map(p => {
+      if (p.date && p.date.length >= 10) return p.date.slice(5).replace('-', '/');
+      const d = new Date(p.ts);
+      return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+    });
+    const values = history.map(p => p.price_usd);
+    const canvas = document.getElementById('coin-chart-canvas');
+    if (coinChartInstance) coinChartInstance.destroy();
+    if (window.Chart && canvas) {
+      coinChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: '코인 ($)',
+            data: values,
+            borderColor: pct >= 0 ? '#4ade80' : '#f87171',
+            backgroundColor: pct >= 0 ? 'rgba(74, 222, 128, 0.14)' : 'rgba(248, 113, 113, 0.14)',
+            borderWidth: 2,
+            pointRadius: 4,
+            fill: true,
+            tension: 0.25
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#94a3b8', maxTicksLimit: 6, font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.1)' } },
+            y: { ticks: { color: '#94a3b8', font: { size: 10 }, callback: v => '$' + Number(v).toLocaleString() }, grid: { color: 'rgba(148,163,184,0.1)' } }
+          }
+        }
+      });
+    }
+  }
+
+  async function openCoinChartModal() {
+    playSfx('click');
+    document.getElementById('coin-chart-modal').classList.add('open');
+    document.getElementById('chart-current-usd').textContent = `$${COIN_USD.toLocaleString()}`;
+    const pctEl = document.getElementById('chart-change-pct');
+    pctEl.textContent = '';
+
+    let history = [];
+    let pct = 0;
+    try {
+      const res = await fetch(API + '/coin-chart', { headers: authHeaders() });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.ok) {
+          COIN_USD = Number(data.currentUsd || COIN_USD);
+          document.getElementById('chart-current-usd').textContent = `$${COIN_USD.toLocaleString()}`;
+          pct = Number(data.changePct || 0);
+          history = Array.isArray(data.history) ? data.history : [];
+        }
+      }
+    } catch (e) {}
+
+    if (history.length === 0) {
+      const kst = new Date(Date.now() + 9 * 3600 * 1000);
+      const todayStr = kst.toISOString().slice(0, 10);
+      history = [{ date: todayStr, ts: Date.now(), price_usd: COIN_USD }];
+    }
+
+    pctEl.textContent = `${pct >= 0 ? '▲ +' : '▼ '}${pct.toFixed(2)}%`;
+    pctEl.style.color = pct >= 0 ? '#4ade80' : '#f87171';
+    renderCoinChartCanvas(history, pct);
+  }
+
+  function renderNewsTicker() {
+    const el = document.getElementById('news-ticker-text');
+    if (!el) return;
+    if (!worldNews.length) {
+      el.textContent = '현재 전 세계가 평온합니다. 첫 소식을 만들어 보세요!';
+      return;
+    }
+    const item = worldNews[newsIndex % worldNews.length];
+    el.textContent = item.message;
+  }
+
+  function onNewsTickerClick() {
+    if (!worldNews.length) return;
+    const item = worldNews[newsIndex % worldNews.length];
+    if (item && item.city_id && countryMap[item.city_id]) {
+      playSfx('click');
+      const target = countryMap[item.city_id];
+      const pos = polygonCenters[item.city_id] || [target.lat, target.lng];
+      if (map && pos) map.flyTo(pos, 4, { duration: 0.8 });
+      selectCountry(item.city_id);
+    }
+  }
+
+  async function openRankingModal() {
+    playSfx('click');
+    document.getElementById('ranking-modal').classList.add('open');
+    const sumEl = document.getElementById('ranking-my-summary');
+    const listEl = document.getElementById('ranking-list');
+    sumEl.textContent = '순위를 계산하는 중...';
+    listEl.innerHTML = '';
+    try {
+      const res = await fetch(API + '/rankings', { headers: authHeaders() });
+      const data = await res.json();
+      if (!data.ok) {
+        sumEl.textContent = data.error || '랭킹을 불러오지 못했습니다.';
+        return;
+      }
+      if (data.myRank) {
+        sumEl.innerHTML = `내 순위: <strong style="color:#facc15;">${data.myRank.rank}위</strong> · 명성 <strong style="color:#c084fc;">⭐ ${data.myRank.reputation.toLocaleString()}점</strong> · 대통령 ${data.myRank.owned_count}국 · 도시투자 ${data.myRank.invest_count}곳`;
+      } else {
+        sumEl.textContent = '캐릭터 생성 후 랭킹에 등록됩니다.';
+      }
+      if (!data.rankings.length) {
+        listEl.innerHTML = '<div style="text-align:center;color:#64748b;padding:20px;">등록된 플레이어가 없습니다.</div>';
+        return;
+      }
+      listEl.innerHTML = data.rankings.map(r => {
+        const medal = r.rank === 1 ? '🥇' : (r.rank === 2 ? '🥈' : (r.rank === 3 ? '🥉' : `${r.rank}위`));
+        return `
+          <div class="rank-row ${r.is_me ? 'me' : ''}">
+            <div>
+              <div style="font-weight:800;">
+                <span style="margin-right:4px;">${medal}</span>
+                ${escapeHtml(formatDisplayId(r.nickname))}
+                ${r.is_ai ? '<span class="badge badge-enemy" style="margin-left:4px;">AI</span>' : ''}
+                ${r.is_me ? '<span class="badge badge-my" style="margin-left:4px;">나</span>' : ''}
+              </div>
+              <div style="font-size:11px;color:#94a3b8;margin-top:2px;">
+                🏛️ 대통령 ${r.owned_count}국 · 🏙️ 투자 ${r.invest_count}곳 · 💵 $${Number(r.total_usd || 0).toLocaleString()}
+              </div>
+            </div>
+            <div style="text-align:right;font-weight:900;color:#c084fc;white-space:nowrap;">
+              ⭐ ${r.reputation.toLocaleString()}점
+            </div>
+          </div>
+        `;
+      }).join('');
+    } catch (e) {
+      sumEl.textContent = '서버 연결 오류';
+    }
+  }
+
+  async function openChallengeModal() {
+    document.getElementById('ch-modal').classList.add('open');
+    const box = document.getElementById('ch-list');
+    box.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:16px;">Loading...</div>';
+    try {
+      const res = await fetch(API + '/challenges', { headers: authHeaders() });
+      const data = await res.json();
+      if (!data.ok || !data.challenges.length) {
+        box.innerHTML = '<div style="text-align:center;color:#64748b;padding:20px;">진행 중이거나 완료된 대결이 없습니다.</div>';
+        return;
+      }
+      const myId = meData && meData.user ? Number(meData.user.id) : 0;
+      const myDelayCnt = meData && meData.user ? Number(meData.user.delay_items || 0) : 0;
+      const headerNote = `<div style="font-size:12px;color:#e9d5ff;background:#0f172a;border:1px solid #475569;border-radius:8px;padding:8px 10px;margin-bottom:8px;">⏳ 보유 대결 연기권: <strong style="color:#facc15;">${myDelayCnt}개</strong> <span style="color:#94a3b8;">(상점에서 30🪙 구매)</span></div>`;
+      box.innerHTML = headerNote + data.challenges.map(ch => {
+        const canDelay = ['pending', 'draw'].includes(ch.status) && Number(ch.defender_id) === myId && !ch.delayed_once;
+        return `
+        <div class="ch-item">
+          <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px;">
+            <span>🚩 ${escapeHtml(getLocalizedCountryName(ch.city_id, ch.city_name))} (${ch.bet_amount}🪙 / $${(ch.bet_amount * COIN_USD).toLocaleString()})</span>
+            <span style="color:${ch.status === 'resolved' ? '#4ade80' : '#facc15'}">${ch.status}</span>
+          </div>
+          <div>${escapeHtml(formatDisplayId(ch.challenger_name))} ${ch.challenger_dice ? `(🎲 ${ch.challenger_dice})` : ''} vs ${escapeHtml(formatDisplayId(ch.defender_name))} ${ch.defender_dice ? `(🎲 ${ch.defender_dice})` : ''}</div>
+          ${ch.result_note ? `<div style="color:#38bdf8;margin-top:3px;">${escapeHtml(ch.result_note)}</div>` : ''}
+          ${canDelay ? `<div style="margin-top:6px;"><button class="btn-mini purple" onclick="useDelayItem(${ch.id})">⏳ 24시간 연기하기 (연기권 1개)</button></div>` : ''}
+        </div>
+      `; }).join('');
+    } catch (e) {}
+  }
+
+  async function resolveNowTest() {
+    const res = await fetch(API + '/challenges/resolve-now', { method: 'POST', headers: authHeaders() });
+    const data = await res.json();
+    if (data.ok) {
+      playSfx('coin');
+      await gameAlert(`정산 완료: ${data.resolved}건, 무승부: ${data.draws}건`, '주사위 대결 정산', '🎲');
+      openChallengeModal();
+      refreshAll();
+    }
+  }
+
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function googleTranslateElementInit() {
+    if (window.google && google.translate) {
+      new google.translate.TranslateElement({ pageLanguage: 'ko', autoDisplay: false }, 'google_translate_element');
+    }
+  }
+
+  (async function boot() {
+    document.getElementById('login-lang-select').value = curLang;
+    document.getElementById('settings-lang-select').value = curLang;
+    applyTranslations();
+    if (getToken()) {
+      document.getElementById('login-gate').classList.add('hidden');
+      await startGameWorld();
+    } else {
+      renderGoogleButton();
+    }
+  })();
 </script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async defer></script>
 </body>
 </html>
