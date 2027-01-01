@@ -8,13 +8,21 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>매일 영문장 - 하루 한 문장, 유치원부터 대학까지</title>
+<title>매일 영문장 - 유치원부터 대학까지</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  if (!window.tailwind) {
+    const s = document.createElement('style');
+    s.textContent = '.hidden{display:none!important}.flex{display:flex}.grid{display:grid}.w-full{width:100%}.max-w-lg{max-width:32rem}';
+    document.head.appendChild(s);
+  }
+});
+</script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+KR:wght@500;700;900&display=swap');
   body { font-family: 'Noto Sans KR', sans-serif; background: linear-gradient(180deg,#ede9fe 0%,#fef9c3 100%); min-height:100vh; -webkit-tap-highlight-color:transparent; }
   input, textarea { user-select:text; -webkit-user-select:text; -webkit-touch-callout:default; font-size:16px; }
-  /* 글자 선택 막기는 버튼·카드에만 (body 전체에 걸면 안드로이드에서 한글 입력이 끊겨요) */
   button, nav, header, main, section, .bounce, .wd { user-select:none; -webkit-user-select:none; }
   .eng { font-family: 'Fredoka', sans-serif; }
   .bounce { transition: transform .14s cubic-bezier(.34,1.56,.64,1); }
@@ -34,16 +42,37 @@
 </head>
 <body class="flex flex-col items-center px-2.5 pt-2 pb-3 gap-2 text-slate-800">
 
+<!-- 웹 브라우저 접속 차단 화면 (Google Play 앱 전용) -->
+<div id="webBlockGate" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-4" style="background:linear-gradient(160deg,#6d28d9 0%,#8b5cf6 48%,#fef08a 160%)">
+  <div class="w-full max-w-sm bg-white rounded-[2rem] shadow-2xl p-6 border-4 border-violet-100 flex flex-col items-center text-center gap-4 pop">
+    <div class="w-full rounded-2xl bg-gradient-to-r from-violet-600 via-purple-500 to-indigo-500 p-5 text-white shadow-lg">
+      <div class="text-5xl mb-2 wob">📱</div>
+      <div class="text-xs font-black tracking-wider uppercase opacity-90">매일 영문장 · OFFICIAL APP</div>
+      <div class="text-xl font-black mt-1 leading-snug">구글플레이에서 다운로드하세요~</div>
+    </div>
+    <p class="text-sm font-bold text-slate-600 leading-relaxed">
+      <b>매일 영문장</b>은 Android 앱 전용으로 제공됩니다.<br>
+      웹 브라우저에서는 직접 실행되지 않아요.
+    </p>
+    <a id="playStoreLink" href="https://play.google.com/store/apps/details?id=study.sentence" rel="noopener noreferrer"
+       class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-base shadow-lg bounce">
+      ▶ Google Play에서 다운로드
+    </a>
+    <div class="text-[11px] font-bold text-slate-400">study.sentence</div>
+  </div>
+</div>
+
+<div id="appShell" class="w-full flex flex-col items-center gap-2">
 <header class="w-full max-w-lg bg-white rounded-2xl shadow-md px-3 py-1.5 flex items-center justify-between gap-2 border-2 border-violet-100">
   <div class="flex items-center gap-2">
     <span class="text-lg sm:text-2xl wob">💬</span>
     <div>
       <h1 class="font-black text-sm sm:text-base text-violet-600 leading-tight whitespace-nowrap">매일 영문장</h1>
-      <p class="hidden sm:block text-[10px] font-bold text-slate-400">하루 한 문장, 유치원부터 대학까지</p>
+      <p class="hidden sm:block text-[10px] font-bold text-slate-400">매일 영문장 · 유치원부터 대학까지</p>
     </div>
   </div>
   <div class="flex items-center gap-1.5">
-    <button id="btnUser" class="px-2.5 py-1.5 rounded-2xl bg-violet-100 border border-violet-300 text-violet-700 text-xs font-black bounce max-w-[92px] truncate">🔑 로그인</button>
+    <button id="btnSettings" class="px-2.5 py-1.5 rounded-2xl bg-violet-100 border border-violet-300 text-violet-700 text-xs font-black bounce whitespace-nowrap">⚙️ 설정</button>
     <button id="btnNotify" class="px-2 py-1.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-500 text-xs font-black bounce whitespace-nowrap">🔔 알림</button>
     <button id="btnToday" class="px-2.5 py-1.5 rounded-2xl bg-amber-100 border border-amber-300 text-amber-700 text-xs font-black bounce whitespace-nowrap">⭐ 오늘</button>
   </div>
@@ -56,6 +85,34 @@
   <button id="btnVoice" class="py-2 rounded-xl bg-emerald-500 border-b-[3px] border-emerald-700 text-white text-xs font-black bounce shadow whitespace-nowrap">🔊 목소리</button>
 </div>
 
+<!-- 설정 창 (학습 완료 / 초기화 관리) -->
+<div id="settingsModal" class="hidden fixed inset-0 z-[70] bg-slate-900/40 flex items-center justify-center p-4">
+  <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-5 border-4 border-violet-100 flex flex-col gap-3">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-black text-violet-600">⚙️ 학습 설정</h2>
+      <button id="stClose" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 font-black bounce">✕</button>
+    </div>
+    <p class="text-[11px] font-bold text-slate-400 -mt-1">과정과 학년을 선택한 뒤 전체완료 또는 초기화를 누르세요</p>
+
+    <div>
+      <div class="text-xs font-black text-slate-500 mb-1.5">① 과정 선택 (유치원 ~ 대학)</div>
+      <div id="stStageList" class="grid grid-cols-5 gap-1.5"></div>
+    </div>
+
+    <div>
+      <div class="text-xs font-black text-slate-500 mb-1.5">② 학년 선택</div>
+      <div id="stLevelList" class="flex flex-wrap gap-1.5"></div>
+    </div>
+
+    <div id="stSummary" class="text-center text-xs font-black text-violet-600 bg-violet-50 rounded-2xl py-2 px-3"></div>
+
+    <div class="flex gap-2 mt-1">
+      <button id="btnCompleteAll" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-black text-sm shadow bounce">✅ 전체완료</button>
+      <button id="btnResetAll" class="flex-1 py-3 rounded-2xl bg-rose-100 text-rose-600 border-2 border-rose-200 font-black text-sm bounce">🔄 초기화</button>
+    </div>
+  </div>
+</div>
+
 <!-- 목소리 선택 창 -->
 <div id="voiceModal" class="hidden fixed inset-0 z-[70] bg-slate-900/40 flex items-center justify-center p-4">
   <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-5 border-4 border-emerald-100">
@@ -66,23 +123,6 @@
     <p class="text-[11px] font-bold text-slate-400 mb-3">▶ 를 눌러 미리 들어 보고 골라 주세요</p>
     <div id="voiceList" class="flex flex-col gap-2"></div>
     <button id="voiceOk" class="mt-4 w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-black bounce shadow">확인</button>
-  </div>
-</div>
-
-<!-- 로그인 창 -->
-<div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-  <div class="w-full max-w-xs bg-white rounded-3xl shadow-xl p-5 border-4 border-violet-100">
-    <div class="text-center text-4xl mb-1 wob">🐣</div>
-    <h2 id="lmTitle" class="text-center font-black text-lg text-violet-600 mb-1">로그인</h2>
-    <p class="text-center text-[10px] font-bold text-slate-400 mb-3">매일 영단어와 같은 아이디로 쓸 수 있어요</p>
-    <label class="block text-xs font-black text-slate-500 mb-1">별명</label>
-    <input id="lmNick" type="text" lang="ko" class="w-full mb-3 px-3 py-2.5 rounded-2xl border-2 border-violet-100 focus:border-violet-400 outline-none font-bold" placeholder="한글·영어·숫자 2~12자">
-    <label class="block text-xs font-black text-slate-500 mb-1">비밀번호</label>
-    <input id="lmPw" type="password" maxlength="32" autocomplete="current-password" class="w-full mb-2 px-3 py-2.5 rounded-2xl border-2 border-violet-100 focus:border-violet-400 outline-none font-bold" placeholder="영어·숫자 4자 이상">
-    <p id="lmMsg" class="min-h-[18px] text-xs font-bold text-rose-500 mb-2"></p>
-    <button id="lmGo" class="w-full py-2.5 rounded-2xl bg-violet-500 text-white font-black bounce">로그인</button>
-    <button id="lmSwitch" class="w-full mt-2 py-2 rounded-2xl bg-amber-50 text-amber-700 text-sm font-black">처음이에요! 가입하기</button>
-    <button id="lmClose" class="w-full mt-1 py-1.5 text-xs font-bold text-slate-400">나중에 할게요</button>
   </div>
 </div>
 
@@ -113,7 +153,7 @@
       <div id="dateLabel" class="font-black text-lg text-slate-800">1월 1일</div>
       <div id="dayLabel" class="text-[11px] font-bold text-slate-400"></div>
     </div>
-    <span id="badge" class="text-[11px] font-black text-white bg-rose-400 px-3 py-1 rounded-full">오늘의 문장</span>
+    <span id="badge" class="text-[11px] font-black text-white bg-rose-400 px-3 py-1 rounded-full">매일 영문장</span>
   </div>
   <div id="cards" class="flex flex-col gap-2.5"></div>
 </main>
@@ -142,7 +182,7 @@
   <p class="text-[10px] font-bold text-slate-400 text-center">✅ 그날 문장을 익힌 날 · ⭐ 오늘</p>
 </section>
 
-<div id="dlg" class="hidden fixed inset-0 z-[60] bg-slate-900/40 flex items-center justify-center p-4">
+<div id="dlg" class="hidden fixed inset-0 z-[80] bg-slate-900/40 flex items-center justify-center p-4">
   <div id="dlgBox" class="w-full max-w-xs bg-white rounded-[2rem] shadow-2xl p-6 border-4 border-violet-100 flex flex-col items-center gap-2 pop">
     <div id="dlgEmoji" class="text-6xl wob">👋</div>
     <div id="dlgTitle" class="text-lg font-black text-slate-800 text-center"></div>
@@ -172,9 +212,9 @@
     <button id="ntSave" class="mt-2 w-full py-3 rounded-2xl bg-gradient-to-r from-rose-400 to-pink-500 text-white font-black bounce shadow">저장</button>
   </div>
 </div>
-<div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-8 z-[70] px-5 py-3 rounded-2xl bg-slate-800/90 text-white text-sm font-black shadow-xl"></div>
+<div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-8 z-[90] px-5 py-3 rounded-2xl bg-slate-800/90 text-white text-sm font-black shadow-xl"></div>
 
-<!-- ===== 영한사전 (매일 영단어와 같은 사전 데이터 사용) ===== -->
+<!-- ===== 영한사전 ===== -->
 <div id="dict" class="hidden fixed inset-0 z-40 overflow-y-auto" style="background:linear-gradient(180deg,#e0e7ff 0%,#fef9c3 100%)">
  <div class="min-h-full flex flex-col items-center p-3 gap-3">
   <div class="w-full max-w-lg bg-white rounded-3xl shadow-md p-3 flex items-center justify-between border-2 border-indigo-100">
@@ -267,12 +307,20 @@
   <section id="qEnd" class="hidden w-full max-w-lg flex flex-col gap-3 mb-6"></section>
  </div>
 </div>
+</div>
 
 <script>
-// 입력칸에 글을 쓰는 중에는 화면을 움직이지 않아요 (한글 조합이 끊기지 않게)
+// 앱 전용 실행 가드 (웹 브라우저 직접 접속 차단)
+const IS_NATIVE_APP = !!(window.AndroidTTS || window.AndroidAlarm || /StudySentenceApp/i.test(navigator.userAgent));
+const ALLOW_PREVIEW = new URLSearchParams(location.search).get('app') === '1';
+if (!IS_NATIVE_APP && !ALLOW_PREVIEW) {
+  document.getElementById('appShell').classList.add('hidden');
+  document.getElementById('webBlockGate').classList.remove('hidden');
+}
+
 const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA'); };
 const topScroll = () => { if (!typing()) window.scrollTo({top:0,behavior:'smooth'}); };
-// 단계 구성 (매일 영단어와 같은 단계 id: k e m h u)
+
 const STAGES = [
   { id:'k', name:'유치원', emoji:'🧸', levels:['4~5살','6~7살'], color:'bg-pink-400', qt:['listen'] },
   { id:'e', name:'초등',   emoji:'🎒', levels:['1~2학년','3~4학년','5~6학년'], color:'bg-amber-400', qt:['mean','order'] },
@@ -284,16 +332,17 @@ const QT = { listen:['듣고 고르기','bg-pink-400'], mean:['뜻 고르기','b
 const MD = [31,28,31,30,31,30,31,31,30,31,30,31];
 const now = new Date();
 const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v);}catch(e){return d;} }, set(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} } };
-const API = 'https://engkor.duckdns.org';
-let auth = store.get('auth', null);                       // 매일 영단어와 같은 로그인
-const memoKey = () => 'smemo_' + (auth ? auth.nick.toLowerCase() : '');
-const loadMemo = () => new Set(auth ? store.get(memoKey(), []) : []);
-let memo = loadMemo();
+
+// 로컬 저장 (로그인 없이 기기에 바로 저장)
+const MEMO_KEY = 'smemo_local';
+let memo = new Set(store.get(MEMO_KEY, []));
+function saveMemo(){ store.set(MEMO_KEY, [...memo]); }
+
 let st = Math.min(store.get('sstage', 0), STAGES.length-1), lv = store.get('slevel', 0);
 if (lv >= STAGES[st].levels.length) lv = 0;
 let mon = now.getMonth()+1, day = now.getDate();
 let reviewShown = 5;
-let monthAll = false;   // 월 버튼을 누르면 그 달 전체 보기
+let monthAll = false;
 const loading = {};
 
 function dayIndex(m,d){ let i=0; for(let k=0;k<m-1;k++) i+=MD[k]; return i + Math.min(d,MD[m-1]) - 1; }
@@ -302,8 +351,8 @@ const mdOf = i => { const [m,d] = idxToMD(i); return `${m}/${d}`; };
 const data = si => (window.SENT||{})[STAGES[si].id];
 const sentOf = (si,l,d) => { const D = data(si); return D ? D.s[l*365+d] : null; };
 const weekOf = (si,l,d) => { const D = data(si); return D && D.w[l] ? D.w[l][Math.floor(d/7)] : null; };
-const sid = (si,l,d) => `s:${STAGES[si].id}${l+1}_${d}`;          // 서버 저장 키 (영단어 키와 안 겹침)
-const vkey = (si,l,d) => `s_${STAGES[si].id}${l+1}_${String(d).padStart(3,'0')}`;   // 문장 mp3 파일 이름
+const sid = (si,l,d) => `s:${STAGES[si].id}${l+1}_${d}`;
+const vkey = (si,l,d) => `s_${STAGES[si].id}${l+1}_${String(d).padStart(3,'0')}`;
 function loadStage(si){
   return new Promise(r => {
     const id = STAGES[si].id;
@@ -316,6 +365,77 @@ function loadStage(si){
   });
 }
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+// ---------- 설정 창 (전체완료 / 초기화) ----------
+let setSt = 0, setLv = -1; // -1: 해당 과정 전체 학년
+function stTargetLevels(){
+  return setLv < 0 ? STAGES[setSt].levels.map((_, i) => i) : [setLv];
+}
+function stTargetLabel(){
+  const S = STAGES[setSt];
+  return setLv < 0 ? `${S.name} 전체` : `${S.name} ${S.levels[setLv]}`;
+}
+function stRender(){
+  stStageList.innerHTML = STAGES.map((S, i) => `
+    <button onclick="stPickStage(${i})" class="py-2 rounded-xl text-[11px] font-black bounce flex flex-col items-center leading-tight ${i===setSt ? S.color+' text-white shadow' : 'bg-slate-50 text-slate-500 border border-slate-200'}">
+      <span class="text-base">${S.emoji}</span><span>${S.name}</span>
+    </button>`).join('');
+  const S = STAGES[setSt];
+  stLevelList.innerHTML = `
+    <button onclick="stPickLevel(-1)" class="px-3 py-1.5 rounded-full text-xs font-black bounce ${setLv<0 ? 'bg-slate-800 text-white shadow' : 'bg-slate-100 text-slate-500'}">전체 학년</button>` +
+    S.levels.map((name, i) => `
+      <button onclick="stPickLevel(${i})" class="px-3 py-1.5 rounded-full text-xs font-black bounce ${setLv===i ? S.color+' text-white shadow' : 'bg-slate-100 text-slate-500'}">${name}</button>`).join('');
+
+  const lvs = stTargetLevels();
+  let done = 0, total = lvs.length * 365;
+  lvs.forEach(l => { for (let d = 0; d < 365; d++) if (memo.has(sid(setSt, l, d))) done++; });
+  stSummary.textContent = `선택: ${stTargetLabel()} · 현재 익힘 ${done} / ${total}`;
+}
+window.stPickStage = i => { setSt = i; setLv = -1; stRender(); };
+window.stPickLevel = i => { setLv = i; stRender(); };
+btnSettings.onclick = () => { setSt = st; setLv = lv; stRender(); settingsModal.classList.remove('hidden'); };
+stClose.onclick = () => settingsModal.classList.add('hidden');
+settingsModal.onclick = e => { if (e.target === settingsModal) settingsModal.classList.add('hidden'); };
+
+btnCompleteAll.onclick = async () => {
+  const label = stTargetLabel();
+  const ok = await askBox({
+    emoji: '🏆',
+    title: `${label} 전체완료할까요?`,
+    msg: `${label}의 모든 문장(365일)을\n익힌 상태로 변경합니다.`,
+    ok: '전체완료',
+    cancel: '취소',
+    color: 'bg-emerald-500'
+  });
+  if (!ok) return;
+  stTargetLevels().forEach(l => {
+    for (let d = 0; d < 365; d++) memo.add(sid(setSt, l, d));
+  });
+  saveMemo();
+  stRender();
+  renderAll();
+  toast(`🏆 ${label} 전체완료 처리됐어요!`);
+};
+
+btnResetAll.onclick = async () => {
+  const label = stTargetLabel();
+  const ok = await askBox({
+    emoji: '🔄',
+    title: `${label} 초기화할까요?`,
+    msg: `${label}의 익힌 문장 기록이\n모두 해제됩니다.`,
+    ok: '초기화',
+    cancel: '취소',
+    color: 'bg-rose-500'
+  });
+  if (!ok) return;
+  stTargetLevels().forEach(l => {
+    for (let d = 0; d < 365; d++) memo.delete(sid(setSt, l, d));
+  });
+  saveMemo();
+  stRender();
+  renderAll();
+  toast(`🔄 ${label} 초기화됐어요!`);
+};
 
 // ---------- 음성 ----------
 let voices = [], speechWarned = false;
@@ -346,55 +466,47 @@ function speak(text, rate=0.85){
   if (INAPP) speechHelp();
 }
 const VOICE_HOST = 'https://engkor.duckdns.org/';
-// 문장은 구글 목소리(voice_g) 파일 → 없으면 폰 목소리. 단어를 누르면 매일 영단어 목소리로 읽어 줘요
 const VOICES = [
   { id:'gf',  dir:'voice_gf', icon:'👩‍🏫', name:'Kore 목소리', desc:'여자 · 구글 AI 원어민' },
   { id:'g',   dir:'voice_g',  icon:'👨‍🏫', name:'Charon 목소리', desc:'남자 · 구글 AI 원어민' },
   { id:'tts', dir:'',        icon:'📱', name:'폰 기본 목소리', desc:'휴대폰에 들어 있는 음성 (인터넷 없이도 가능)' }
 ];
 const WORD_DIR = { f:'voice', m:'voice_m', g:'voice_g', gf:'voice_gf' };
-let voicePick = (() => { try { return localStorage.getItem('voicePick') || 'f'; } catch(e) { return 'f'; } })();   // 영단어 앱과 같은 설정
-// 영단어 앱 설정과 함께 씀: 여자(f) ↔ 구글 여자(gf), 남자(m)·구글(g) ↔ 구글 남자(g)
+let voicePick = (() => { try { return localStorage.getItem('voicePick') || (navigator.onLine ? 'f' : 'tts'); } catch(e) { return 'tts'; } })();
 const sentPick = () => voicePick === 'tts' ? 'tts' : (voicePick === 'f' || voicePick === 'gf') ? 'gf' : 'g';
 const voiceMiss = new Set();
 let voiceAudio = null;
 function stopAudio(){ if (SS && (SS.speaking || SS.pending)) SS.cancel(); if (voiceAudio) { voiceAudio.pause(); voiceAudio.onerror = null; voiceAudio = null; } }
 function playFile(url, rate, fallback){
   stopAudio();
-  if (voiceMiss.has(url)) return fallback();
+  if (!navigator.onLine || voiceMiss.has(url)) return fallback();
   const a = new Audio(url); voiceAudio = a; a.playbackRate = rate; let done = false;
   const fail = () => { if (done) return; done = true; voiceMiss.add(url); if (voiceAudio === a) fallback(); };
   a.onerror = fail;
   try { const p = a.play(); if (p && p.catch) p.catch(e => { if (e && e.name === 'NotAllowedError') { done = true; fallback(); } else fail(); }); } catch(e) { fail(); }
 }
-// 문장 읽기
 function saySent(si,l,d,slow){
   const s = sentOf(si,l,d); if (!s) return;
   const p = sentPick(), tts = () => speak(s[0], slow ? 0.55 : 0.85);
   if (p === 'tts') { stopAudio(); return tts(); }
-  // 고른 목소리 → 파일이 없으면 폰 목소리
   const dirs = p === 'gf' ? ['voice_gf','voice_g'] : ['voice_g','voice_gf'], rate = slow ? 0.7 : 1;
-  const day0 = d, url = dir => VOICE_HOST + dir + '/' + vkey(si,l,day0) + '.mp3';
-  playFile(url(dirs[0]), rate, tts);   // 파일이 없으면 바로 폰 목소리
+  playFile(VOICE_HOST + dirs[0] + '/' + vkey(si,l,d) + '.mp3', rate, tts);
 }
-// 단어 하나 읽기 (매일 영단어 목소리 그대로)
 function sayWord(w){
   w = String(w).toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9']+$/g,'');
   const k = w.replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,''); if (!k) return;
   const dir = voicePick === 'tts' ? '' : (WORD_DIR[voicePick] || 'voice');
   if (!dir) { stopAudio(); return speak(w); }
-  playFile(VOICE_HOST + dir + '/' + k + '.mp3', 1, () => speak(w));   // 파일이 없으면 바로 폰 목소리
+  playFile(VOICE_HOST + dir + '/' + k + '.mp3', 1, () => speak(w));
 }
 window.saySent = saySent; window.sayWord = sayWord;
-// 문장 카드의 3명 목소리 버튼 (Kore · Charon · 폰 기본) + 🐢 천천히 스위치
 let slowOn = store.get('sslow', false);
 window.toggleSlow = () => { slowOn = !slowOn; store.set('sslow', slowOn); renderCard(); toast(slowOn ? '🐢 천천히 읽어 줄게요' : '🐇 보통 빠르기로 읽어 줄게요'); };
-// 단어 하나를 고른 사람 목소리로 (파일이 없으면 폰 목소리)
 window.wordAs = (w, who) => {
   w = String(w).toLowerCase(); const k = w.replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,''); if (!k) return;
   const tts = () => speak(w, slowOn ? 0.55 : 0.85), rate = slowOn ? 0.7 : 1;
   if (who === 'tts') { stopAudio(); return tts(); }
-  playFile(VOICE_HOST + (who === 'gf' ? 'voice_gf' : 'voice_g') + '/' + k + '.mp3', rate, tts);   // 파일이 없으면 바로 폰 목소리
+  playFile(VOICE_HOST + (who === 'gf' ? 'voice_gf' : 'voice_g') + '/' + k + '.mp3', rate, tts);
 };
 window.sayAs = (si,l,d,who) => {
   const s = sentOf(si,l,d); if (!s) return;
@@ -410,7 +522,7 @@ function voiceRender(){
       <div class="flex-1 min-w-0"><div class="font-black text-sm text-slate-700">${v.name} ${v.id === cur ? '<span class="text-emerald-500">✔</span>' : ''}</div>
       <div class="text-[11px] font-bold text-slate-400 truncate">${v.desc}</div></div>
       <button data-play="${v.id}" class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 font-black bounce shrink-0">▶</button>
-    </div>`).join('') + `<p class="text-[10px] font-bold text-slate-400 px-1">💡 문장 속 단어를 누르면 매일 영단어 목소리로 단어만 읽어 줘요</p>`;
+    </div>`).join('') + `<p class="text-[10px] font-bold text-slate-400 px-1">💡 문장 속 단어를 누르면 단어만 읽어 줘요</p>`;
 }
 function voiceTry(id){ const s = sentOf(st,lv,dayIndex(mon,day)); const old = voicePick; voicePick = id; if (s) saySent(st,lv,dayIndex(mon,day)); else speak('Nice to meet you!'); voicePick = old; }
 function voiceOpen(){ voiceRender(); voiceModal.classList.remove('hidden'); }
@@ -423,8 +535,8 @@ voiceList.onclick = e => {
   const opt = e.target.closest('[data-v]'); if (!opt) return;
   const v = opt.dataset.v;
   if (v === 'tts') voicePick = 'tts';
-  else if (v === 'gf') { if (voicePick !== 'f' && voicePick !== 'gf') voicePick = 'f'; }   // 영단어 앱도 여자 목소리로
-  else if (v === 'g') { if (voicePick !== 'm' && voicePick !== 'g') voicePick = 'g'; }     // 남자: 영단어 앱의 남자 설정은 그대로
+  else if (v === 'gf') { if (voicePick !== 'f' && voicePick !== 'gf') voicePick = 'f'; }
+  else if (v === 'g') { if (voicePick !== 'm' && voicePick !== 'g') voicePick = 'g'; }
   try { localStorage.setItem('voicePick', voicePick); } catch(e) {}
   voiceRender(); voiceTry(sentPick());
 };
@@ -432,7 +544,6 @@ voiceList.onclick = e => {
 // ---------- 익힘 ----------
 const needS = (si,l,i) => { const D = data(si); return !!(D && D.s[l*365+i]) && !memo.has(sid(si,l,i)); };
 
-// 현재 선택된 구역(st) 안에서 첫 번째 학년(l=0) 1월 1일부터 마지막 학년 12월 31일까지 안 익힌 가장 앞날짜 검색
 function findFirstUnlearnedInStage(si){
   for (let l = 0; l < STAGES[si].levels.length; l++) {
     for (let i = 0; i < 365; i++) {
@@ -442,7 +553,6 @@ function findFirstUnlearnedInStage(si){
   return null;
 }
 
-// 상단 카드에서 '익혔어요' 클릭 시 → 현재 구역(예: 고등)의 첫 학년(고1) 1월 1일부터 검색해 안 익힌 가장 앞날짜로 이동
 function goNextInStage(){
   const found = findFirstUnlearnedInStage(st);
   if (found) {
@@ -459,14 +569,12 @@ function goNextInStage(){
 }
 
 window.toggleMemo = (si,l,d,el) => {
-  if (!auth) return openLogin('로그인하면 익힌 문장을 저장할 수 있어요 😊', true);
   const k = sid(si,l,d);
   const isTop = si===st && l===lv && d===dayIndex(mon,day);
   const done = () => {
     const on = !memo.has(k);
     if (on) memo.add(k); else memo.delete(k);
-    store.set(memoKey(), [...memo]);
-    queueSync(k, on);
+    saveMemo();
     if (on && isTop) {
       if (goNextInStage()) return;
       renderAll();
@@ -480,8 +588,7 @@ window.toggleMemo = (si,l,d,el) => {
   if (card && !memo.has(k)) { card.classList.add('bye'); setTimeout(done, 320); } else done();
 };
 
-// 문장을 단어별로 눌러 들을 수 있게
-function wordSpans(text, big){
+function wordSpans(text){
   return text.split(' ').map(w => /[a-z]/i.test(w) ? `<span class="wd" onclick="sayWord('${esc(w).replace(/'/g,"\\'")}');this.classList.add('on');setTimeout(()=>this.classList.remove('on'),300)">${esc(w)}</span>` : esc(w)).join(' ');
 }
 function renderStages(){
@@ -510,7 +617,7 @@ function renderCard(){
   const isToday = (mon===now.getMonth()+1 && day===now.getDate());
   dateLabel.textContent = `${mon}월 ${day}일`;
   dayLabel.textContent = `${s.name} ${s.levels[lv]} · ${Math.floor(d/7)+1}주차 ${d%7+1}번째 문장`;
-  badge.textContent = isToday ? '오늘의 문장' : '선택한 날짜';
+  badge.textContent = isToday ? '매일 영문장 · 오늘' : '선택한 날짜';
   badge.className = 'text-[11px] font-black text-white px-3 py-1 rounded-full ' + (isToday?'bg-rose-400':'bg-slate-400');
   if (!S) { cards.innerHTML = `<div class="text-center py-10 text-sm font-bold text-slate-400">${data(st) ? '이 학년 문장은 준비 중이에요 🛠️' : '문장을 불러오는 중...'}</div>`; return; }
   const k = sid(st,lv,d), done = memo.has(k);
@@ -560,7 +667,7 @@ function renderReview(){
 }
 
 // ---------- 한 달 전체 보기 ----------
-let showDoneM = store.get('sshowDone', false);   // 한 달 보기에서 익힌 문장도 보기
+let showDoneM = store.get('sshowDone', false);
 function renderMonthList(){
   const s = STAGES[st], a = dayIndex(mon,1), n = MD[mon-1];
   if (!data(st)) { weekBox.innerHTML = `<div class="text-center py-6 text-sm font-bold text-slate-400">문장을 불러오는 중...</div>`; return; }
@@ -596,13 +703,11 @@ function renderMonthList(){
 window.toggleShowDone = () => { showDoneM = !showDoneM; store.set('sshowDone', showDoneM); renderWeek(); };
 window.pickDay = d => { day = d; renderAll(); topScroll(); };
 window.monthMemo = (i, el) => {
-  if (!auth) return openLogin('로그인하면 익힌 문장을 저장할 수 있어요 😊', true);
   const k = sid(st,lv,i), on = !memo.has(k);
   const isTop = i===dayIndex(mon,day);
   const done = () => {
     if (on) memo.add(k); else memo.delete(k);
-    store.set(memoKey(), [...memo]);
-    queueSync(k, on);
+    saveMemo();
     if (on && isTop) {
       const a = dayIndex(mon, 1);
       for (let j = a; j < a + MD[mon - 1]; j++) {
@@ -633,11 +738,7 @@ window.setMonth = m => {
       break;
     }
   }
-  if (firstUnlearned !== null) {
-    day = firstUnlearned;
-  } else {
-    day = (m === now.getMonth() + 1) ? now.getDate() : 1;
-  }
+  day = firstUnlearned !== null ? firstUnlearned : (m === now.getMonth() + 1 ? now.getDate() : 1);
   mon = m;
   monthAll = true;
   day = Math.min(day, MD[m - 1]);
@@ -647,15 +748,11 @@ window.setMonth = m => {
 };
 window.setDay = d => { day=d; monthAll=false; reviewShown=5; renderAll(); topScroll(); };
 
-// 오늘 버튼 (및 앱 처음 실행 시):
-// 1) 현재 선택된 구역·학년의 오늘 날짜 문장을 아직 안 익혔으면 → 오늘 날짜 표시
-// 2) 이미 익혔다면 → 다른 구역으로 넘어가지 않고 현재 선택된 구역(st)의 첫 학년 1월 1일부터 안 익힌 가장 앞날짜로 이동
 let autoToday = true;
 async function goToday(){
   const t = dayIndex(now.getMonth()+1, now.getDate());
   await loadStage(st);
   let tgtLv = lv, tgtIdx = t, moved = false;
-
   if (!needS(st, lv, t)) {
     const found = findFirstUnlearnedInStage(st);
     if (found) {
@@ -665,15 +762,12 @@ async function goToday(){
       toast(`🏆 ${STAGES[st].name} 과정의 모든 문장을 다 익혔어요!`);
     }
   }
-
   lv = tgtLv; store.set('slevel', lv);
   const [m, d] = idxToMD(tgtIdx);
   mon = m; day = d; monthAll = false; reviewShown = 5;
   renderAll();
   topScroll();
-  if (moved) {
-    toast(`오늘 문장은 익혔어요 👍 ${STAGES[st].name} ${STAGES[st].levels[lv]} ${m}월 ${d}일 문장을 익혀 봐요`);
-  }
+  if (moved) toast(`오늘 문장은 익혔어요 👍 ${STAGES[st].name} ${STAGES[st].levels[lv]} ${m}월 ${d}일 문장을 익혀 봐요`);
 }
 btnToday.onclick = () => { autoToday = false; goToday(); };
 btnMore.onclick = () => { reviewShown += 10; renderReview(); };
@@ -698,46 +792,7 @@ window.patGo = i => { const [m,d] = idxToMD(i*7); mon = m; day = d; monthAll = f
 btnPat.onclick = patOpen; patClose.onclick = () => patModal.classList.add('hidden');
 patModal.onclick = e => { if (e.target === patModal) patModal.classList.add('hidden'); };
 
-// ---------- 로그인 / 서버 저장 (영단어와 같은 서버, 문장 키는 s: 로 시작) ----------
-async function api(path, body){
-  const r = await fetch(API + path, { method: body ? 'POST' : 'GET',
-    headers: Object.assign({'Content-Type':'application/json'}, auth ? {Authorization:'Bearer '+auth.token} : {}),
-    body: body ? JSON.stringify(body) : undefined });
-  const j = await r.json().catch(()=>({}));
-  if (!r.ok) { const e = new Error(j.error || '서버 연결이 안 돼요'); e.status = r.status; throw e; }
-  return j;
-}
-function queueSync(k, on){ if (!auth) return; const p = store.get('spending', {}); p[k] = on; store.set('spending', p); flush(); }
-let flushing = false;
-async function flush(){
-  if (!auth || flushing) return;
-  const pend = store.get('spending', {}), ks = Object.keys(pend); if (!ks.length) return;
-  flushing = true;
-  try {
-    await api('/api/memo', { add: ks.filter(k=>pend[k]), del: ks.filter(k=>!pend[k]) });
-    const n2 = store.get('spending', {}); ks.forEach(k=>{ if (n2[k]===pend[k]) delete n2[k]; }); store.set('spending', n2);
-  } catch(e){ if (e.status===401) logout(true); }
-  flushing = false;
-  if (Object.keys(store.get('spending', {})).length && auth) setTimeout(flush, 15000);
-}
-let initialPulled = false;
-async function pull(){
-  if (!auth) return;
-  try {
-    await flush();
-    const j = await api('/api/memo'), pend = store.get('spending', {});
-    memo = new Set((j.words||[]).filter(w => w.startsWith('s:')));
-    Object.keys(pend).forEach(k=> pend[k] ? memo.add(k) : memo.delete(k));
-    store.set(memoKey(), [...memo]);
-    if (!initialPulled) {
-      initialPulled = true;
-      autoToday = false;
-      goToday();
-    } else {
-      renderAll();
-    }
-  } catch(e){ if (e.status===401) logout(true); }
-}
+// ---------- 공통 대화상자 / 토스트 ----------
 function askBox(o){
   return new Promise(res => {
     dlgEmoji.textContent = o.emoji || '🤔'; dlgTitle.textContent = o.title || ''; dlgMsg.textContent = o.msg || '';
@@ -751,62 +806,11 @@ function askBox(o){
 }
 let toastT; const toast_ = document.getElementById('toast');
 function toast(t){ toast_.textContent = t; toast_.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => toast_.classList.add('hidden'), 1800); }
-function renderUser(){ btnUser.textContent = auth ? '👤 ' + auth.nick : '🔑 로그인'; }
-function logout(expired){
-  if (auth) api('/api/logout', {}).catch(()=>{});
-  auth = null; store.set('auth', null); store.set('spending', {}); store.set('sqpending', []); store.set('sqplog', []); qReload();
-  memo = loadMemo(); renderUser(); renderAll();
-  if (!quiz.classList.contains('hidden') && !QZ) qRenderSetup();
-  if (expired) openLogin('다시 로그인해 주세요');
-}
-let signup = false;
-function setMode(){ lmTitle.textContent = signup ? '가입하기' : '로그인'; lmGo.textContent = signup ? '가입하고 시작!' : '로그인';
-  lmSwitch.textContent = signup ? '이미 있어요! 로그인하기' : '처음이에요! 가입하기'; lmMsg.textContent=''; }
-function openLogin(msg, info){ nickReady=false; signup=false; setMode(); lmMsg.textContent = msg||''; lmMsg.className = 'min-h-[18px] text-xs font-bold mb-2 ' + (info ? 'text-violet-500' : 'text-rose-500'); loginModal.classList.remove('hidden'); }
-window.openLogin = openLogin;
-btnUser.onclick = async () => {
-  if (!auth) return openLogin();
-  const nick = auth.nick;
-  if (await askBox({ emoji:'👋', title: nick + '님, 로그아웃할까요?', msg:'익힌 문장과 시험 기록은 아이디에 저장돼 있어서\n다시 로그인하면 그대로 볼 수 있어요', ok:'로그아웃', cancel:'더 공부할래요' })) {
-    logout(); toast('👋 ' + nick + '님, 또 만나요!');
-  }
-};
-lmSwitch.onclick = () => { signup = !signup; setMode(); };
-// 안드로이드 앱(웹뷰)에서 로그인 창을 처음 열고 별명 칸을 누르면 한글이 안 써지는 문제:
-// 비밀번호 칸을 한 번 거쳤다 돌아오면 되기 때문에, 처음 한 번만 자동으로 그렇게 해 줘요
-let nickReady = false;
-lmNick.addEventListener('click', () => {
-  if (nickReady || !window.AndroidTTS) return;
-  nickReady = true;
-  lmPw.focus();
-  setTimeout(() => { lmNick.focus(); const n = lmNick.value.length; try { lmNick.setSelectionRange(n, n); } catch(e){} }, 80);
-});
-
-lmClose.onclick = () => loginModal.classList.add('hidden');
-lmPw.onkeydown = e => { if (e.key==='Enter') lmGo.click(); };
-lmGo.onclick = async () => {
-  const nick = lmNick.value.trim(), pw = lmPw.value;
-  if (!/^[가-힣a-zA-Z0-9_]{2,12}$/.test(nick)) { lmMsg.textContent='별명은 한글·영어·숫자 2~12자예요'; return; }
-  if (pw.length < 4) { lmMsg.textContent='비밀번호는 4자 이상이에요'; return; }
-  lmGo.disabled = true; lmMsg.textContent = '';
-  try {
-    const j = await api(signup ? '/api/signup' : '/api/login', { nick, pw });
-    auth = { token: j.token, nick: j.nick }; store.set('auth', auth);
-    memo = loadMemo(); initialPulled = false;
-    loginModal.classList.add('hidden'); lmPw.value=''; renderUser(); renderAll(); pull(); qReload(); qPull(); toast('🎉 ' + auth.nick + '님, 반가워요!');
-    if (!quiz.classList.contains('hidden') && !QZ) qRenderSetup();
-  } catch(e){ lmMsg.textContent = e.message; }
-  lmGo.disabled = false;
-};
-window.addEventListener('online', () => { flush(); qFlush(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { pull(); qPull(); } });
 
 // ================= 시험치기 =================
-const LOGTAG = '[문장] ';
-const qKey = () => 'squiz_' + (auth ? auth.nick.toLowerCase() : '');
-const qLogKey = () => 'sqlogs_' + (auth ? auth.nick.toLowerCase() : '');
-let qres = auth ? store.get(qKey(), {}) : {};
-function qReload(){ qres = auth ? store.get(qKey(), {}) : {}; }
+const Q_RES_KEY = 'squiz_local';
+const Q_LOG_KEY = 'sqlogs_local';
+let qres = store.get(Q_RES_KEY, {});
 const qs = { st:0, st2:0, lv:0, lv2:-1, m:1 };
 let QZ = null;
 const shuffle = a => { for (let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
@@ -862,11 +866,11 @@ function qRenderSetup(){
     qInfo.innerHTML = `${qTitle()} · 문장 <span class="text-rose-500">${pool.length}</span>개 · 틀린 문장 <span class="text-amber-600">${wrong}</span>개`;
     qNum.placeholder = `전부(${pool.length})`;
     qStart.disabled = !pool.length; qStart.classList.toggle('opacity-40', !pool.length);
-    qWrongBtn.disabled = !wrong; qWrongBtn.classList.toggle('opacity-40', !wrong); qWrongBtn.classList.toggle('hidden', !auth);
+    qWrongBtn.disabled = !wrong; qWrongBtn.classList.toggle('opacity-40', !wrong); qWrongBtn.classList.remove('hidden');
     qWrongBtn.textContent = `❌ 틀린 것만 다시 풀기 (${wrong}개)`;
   });
-  const logs = auth ? store.get(qLogKey(), []) : [];
-  qLogs.innerHTML = !auth ? `<button onclick="openLogin('로그인하면 시험 기록과 틀린 문제가 저장돼요 😊', true)" class="text-[11px] font-black text-violet-500 underline text-left">🔑 로그인하면 시험 기록과 틀린 문제가 저장돼요</button>` : logs.length ? logs.slice(0,8).map(l => {
+  const logs = store.get(Q_LOG_KEY, []);
+  qLogs.innerHTML = logs.length ? logs.slice(0,8).map(l => {
     const pct = l.total ? Math.round(l.correct/l.total*100) : 0;
     return `<div class="flex items-center gap-2 text-[11px] font-bold text-slate-500 bg-white rounded-xl px-3 py-1.5">
       <span class="text-slate-300 w-[72px]">${qTime(l.at)}</span><span class="flex-1 truncate">${esc(l.title)}</span>
@@ -874,7 +878,7 @@ function qRenderSetup(){
     : '<div class="text-[11px] font-bold text-slate-400">아직 기록이 없어요</div>';
 }
 function qPanel(name){ ['qSetup','qPlay','qEnd'].forEach(id => document.getElementById(id).classList.toggle('hidden', id!==name)); quiz.scrollTop = 0; }
-function qOpen(){ qs.st = st; qs.st2 = st; qs.lv = lv; qs.lv2 = -1; qs.m = mon; QZ = null; quiz.classList.remove('hidden'); document.body.style.overflow='hidden'; qPanel('qSetup'); qRenderSetup(); if (auth) qPull(); }
+function qOpen(){ qs.st = st; qs.st2 = st; qs.lv = lv; qs.lv2 = -1; qs.m = mon; QZ = null; quiz.classList.remove('hidden'); document.body.style.overflow='hidden'; qPanel('qSetup'); qRenderSetup(); }
 function qCloseAll(){ stopAudio(); quiz.classList.add('hidden'); document.body.style.overflow=''; QZ = null; renderAll(); }
 window.weekQuiz = (a, d) => {
   const list = []; for (let i=a; i<=d; i++) { const s = sentOf(st,lv,i); if (s) list.push({ s, si:st, l:lv, d:i }); }
@@ -882,8 +886,6 @@ window.weekQuiz = (a, d) => {
   qBegin(shuffle(list), `${STAGES[st].name} ${STAGES[st].levels[lv]} · ${Math.floor(a/7)+1}주차`);
 };
 
-// 문제 만들기
-// 빈칸 단어 위치 (단어 중간이 아닌 곳: 'are' 가 'parents' 안에서 잡히지 않게)
 function blankPos(t, a){
   const isL = c => !!c && /[A-Za-z]/.test(c);
   for (let i = t.indexOf(a); i >= 0; i = t.indexOf(a, i+1)) if (!isL(t[i-1]) && !isL(t[i+a.length])) return i;
@@ -894,7 +896,6 @@ function qMakeType(it){
   return types.length ? types[Math.random()*types.length|0] : 'mean';
 }
 function qDistract(it, n){
-  // 같은 학년의 다른 문장 뜻 (가까운 날짜 우선이면 너무 비슷해서 학년 전체에서 랜덤)
   const D = data(it.si), base = it.l*365, out = new Set([it.s[1]]), res = [];
   for (let tries=0; res.length < n && tries < 200; tries++) {
     const s = D.s[base + (Math.random()*365|0)]; if (s && !out.has(s[1])) { out.add(s[1]); res.push(s); }
@@ -941,7 +942,7 @@ function qShow(){
     qAsk.innerHTML = `<span class="eng font-semibold text-slate-700">${esc(s[0].slice(0,p))}<span class="inline-block min-w-[4rem] border-b-4 border-rose-300 text-rose-500 px-1" id="qBlank">&nbsp;</span>${esc(s[0].slice(p+ans.length))}</span>`;
     qSub.textContent = s[1];
     QZ.opts = shuffle([ans, ...wr]).map(x => ({ html: `<span class="eng font-semibold text-lg">${esc(x)}</span>`, ok: x === ans, word: x }));
-  } else {   // order
+  } else {
     qPic.innerHTML = `<div class="text-5xl leading-none pop">${s[2]||'🧩'}</div>`;
     qAsk.textContent = s[1];
     qSub.textContent = '단어를 순서대로 눌러 문장을 만들어요';
@@ -953,7 +954,6 @@ function qShow(){
   qRenderOpts();
 }
 function qRenderOpts(state){
-  const it = qCur();
   if (QZ.t === 'order') {
     const used = new Set(QZ.pick);
     qSlots.innerHTML = `<div class="min-h-[3.5rem] w-full rounded-2xl border-2 border-dashed ${state==='ok'?'border-emerald-400 bg-emerald-50':state==='bad'?'border-rose-400 bg-rose-50':'border-slate-200 bg-slate-50'} p-2 flex flex-wrap gap-1.5 justify-center items-center">
@@ -1030,18 +1030,16 @@ function qHintFn(){
 function qRecord(ok){
   const it = qCur(), k = sid(it.si,it.l,it.d);
   QZ.res.push([it, ok]);
-  if (!auth) return;
-  const r = qres[k] || [0,0,null]; if (ok) r[0]++; else r[1]++; r[2] = ok ? 1 : 0; qres[k] = r; store.set(qKey(), qres);
-  { const pq = store.get('sqpending', []); pq.push([k, ok?1:0]); store.set('sqpending', pq); qFlush(); }
-  if (ok && !memo.has(k)) { memo.add(k); store.set(memoKey(), [...memo]); queueSync(k, true); }
+  const r = qres[k] || [0,0,null]; if (ok) r[0]++; else r[1]++; r[2] = ok ? 1 : 0; qres[k] = r; store.set(Q_RES_KEY, qres);
+  if (ok && !memo.has(k)) { memo.add(k); saveMemo(); }
 }
 function qFinish(){
   stopAudio();
   const t = QZ.res.length, c = QZ.res.filter(r=>r[1]).length;
   if (!t) { QZ = null; qPanel('qSetup'); qRenderSetup(); return; }
-  const log = { title: LOGTAG + QZ.title, total: t, correct: c };
-  if (auth) { const logs = store.get(qLogKey(), []); logs.unshift({ at: new Date().toISOString(), title: QZ.title, total: t, correct: c }); store.set(qLogKey(), logs.slice(0,30)); }
-  if (auth) { const pl = store.get('sqplog', []); pl.push(log); store.set('sqplog', pl); qFlush(); }
+  const logs = store.get(Q_LOG_KEY, []);
+  logs.unshift({ at: new Date().toISOString(), title: QZ.title, total: t, correct: c });
+  store.set(Q_LOG_KEY, logs.slice(0,30));
   const pct = Math.round(c/t*100), wrong = QZ.res.filter(r=>!r[1]).map(r=>r[0]);
   const face = pct===100 ? '🏆' : pct>=80 ? '🥳' : pct>=50 ? '😊' : '💪';
   const msg = pct===100 ? '다 맞았어요! 천재!' : pct>=80 ? '정말 잘했어요!' : pct>=50 ? '좋아요, 조금만 더!' : '틀린 건 다시 풀면 돼요!';
@@ -1053,7 +1051,6 @@ function qFinish(){
       <div class="text-4xl font-black text-rose-500 eng">${c} / ${t}</div>
       <div class="text-sm font-black text-slate-600">${msg}</div>
       <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mt-1"><div class="h-full bg-gradient-to-r from-emerald-400 to-teal-500" style="width:${pct}%"></div></div>
-      ${!auth ? '<div class="text-[11px] font-bold text-amber-600 mt-1">로그인하면 점수와 틀린 문제가 내 아이디에 저장돼요</div>' : ''}
     </div>
     <div class="flex flex-col gap-2">
       ${wrong.length ? `<button onclick="qRetryWrong()" class="w-full py-3.5 rounded-2xl bg-amber-400 text-white font-black text-lg shadow bounce">❌ 방금 틀린 ${wrong.length}개 다시 풀기</button>` : ''}
@@ -1070,33 +1067,6 @@ function qFinish(){
 window.qRetryWrong = () => { if (QZ && QZ.wrong) qBegin(shuffle(QZ.wrong.slice()), QZ.title.replace(/ \(틀린 것\)$/,'') + ' (틀린 것)'); };
 window.qPanel = qPanel; window.qRenderSetup = qRenderSetup;
 
-let qFlushing = false;
-async function qFlush(){
-  if (!auth || qFlushing) return;
-  const pq = store.get('sqpending', []), pl = store.get('sqplog', []);
-  if (!pq.length && !pl.length) return;
-  qFlushing = true;
-  try {
-    await api('/api/quiz', { results: pq, logs: pl });
-    store.set('sqpending', store.get('sqpending', []).slice(pq.length));
-    store.set('sqplog', store.get('sqplog', []).slice(pl.length));
-  } catch(e){ if (e.status===401) logout(true); else setTimeout(qFlush, 15000); }
-  qFlushing = false;
-  if (auth && (store.get('sqpending', []).length || store.get('sqplog', []).length)) setTimeout(qFlush, 500);
-}
-async function qPull(){
-  if (!auth) return;
-  try {
-    await qFlush();
-    const j = await api('/api/quiz');
-    qres = {}; Object.entries(j.words || {}).forEach(([k,v]) => { if (k.startsWith('s:')) qres[k] = v; });
-    store.get('sqpending', []).forEach(([k,ok]) => { const r = qres[k] || [0,0,null]; if (ok) r[0]++; else r[1]++; r[2] = ok; qres[k] = r; });
-    store.set(qKey(), qres);
-    store.set(qLogKey(), (j.logs||[]).filter(l => (l.title||'').startsWith(LOGTAG)).map(l => ({ title:l.title.slice(LOGTAG.length), total:l.total, correct:l.correct, at:l.created_at })));
-    if (!quiz.classList.contains('hidden') && !QZ) qRenderSetup();
-  } catch(e){ if (e.status===401) logout(true); }
-}
-
 btnQuiz.onclick = qOpen;
 qClose.onclick = qCloseAll;
 qStart.onclick = () => qStartFrom(false);
@@ -1105,18 +1075,17 @@ window.qAs = who => { if (!QZ) return; const it = qCur(); sayAs(it.si, it.l, it.
 qHint.onclick = qHintFn;
 qQuit.onclick = async () => {
   if (!QZ) return;
-  if (await askBox({ emoji:'🙋', title:'여기까지만 할까요?', msg: auth ? '지금까지 푼 문제는 저장돼요' : '지금까지 푼 결과를 보여 줄게요', ok:'그만할래요', cancel:'계속 풀기', color:'bg-sky-500' })) qFinish();
+  if (await askBox({ emoji:'🙋', title:'여기까지만 할까요?', msg:'지금까지 푼 결과를 보여 줄게요', ok:'그만할래요', cancel:'계속 풀기', color:'bg-sky-500' })) qFinish();
 };
 document.addEventListener('keydown', e => {
-  if (quiz.classList.contains('hidden') || qPlay.classList.contains('hidden') || !QZ || !dlg.classList.contains('hidden') || !voiceModal.classList.contains('hidden')) return;
+  if (quiz.classList.contains('hidden') || qPlay.classList.contains('hidden') || !QZ || !dlg.classList.contains('hidden') || !voiceModal.classList.contains('hidden') || !settingsModal.classList.contains('hidden')) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (/^[1-4]$/.test(e.key) && QZ.t !== 'order') { e.preventDefault(); const i = +e.key-1; if (QZ.opts[i]) qPickOpt(i); }
   else if (e.key === 'Enter') { e.preventDefault(); if (QZ.lock === 'next') qNext(); else if (QZ.t === 'order') qCheck(); }
   else if (e.key === 'Backspace' && QZ.t === 'order' && QZ.pick.length) { e.preventDefault(); qUnpick(QZ.pick.length-1); }
 });
 
-
-// ================= 영한사전 (매일 영단어 사전 데이터를 그대로 불러옴) =================
+// ================= 영한사전 =================
 const DICT_BASES = ['../english/word/', '/english/word/', 'https://vusana-ai.github.io/english/word/'];
 let dictBase = store.get('sdictBase', null);
 const dictLoading = {};
@@ -1214,8 +1183,6 @@ window.dLetter = async L => {
   dInfo.textContent = `${L} 단어 ${arr.length.toLocaleString()}개 · 교육과정 필수 ${ed.toLocaleString()}개`;
   dRenderList();
 };
-// ---------- 사전 검색: 영어 단어 · 한글 뜻 둘 다 ----------
-// 폰 키보드가 자모를 따로 보내도(ㅅㅏㄱㅗㅏ) 글자로 합쳐서 찾아요
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 function joinJamo(s){
   if (!/[ㄱ-ㅣ]/.test(s)) return s;
@@ -1267,14 +1234,14 @@ async function dDoSearch(){
   if (!raw) return;
   const seq = ++searchSeq;
   const q = joinJamo(raw).toLowerCase();
-  if (/[가-힣ㄱ-ㅣ]/.test(q)) {                       // 한글 → 뜻으로 찾기 (A~Z 전체에서)
+  if (/[가-힣ㄱ-ㅣ]/.test(q)) {
     const qn = q.replace(/\s+/g,'').replace(/[ㄱ-ㅣ]+$/,'');
     if (!/[가-힣]/.test(qn)) { dInfo.textContent = '글자를 끝까지 써 주세요 ✏️'; return; }
     if (!allLoading) dInfo.textContent = '한글 뜻으로 찾는 중…';
     const all = await loadAllLetters(n => { if (seq === searchSeq) dInfo.textContent = `사전 불러오는 중… ${n}/26`; });
     if (seq !== searchSeq) return;
     const hits = [];
-    for (const r of all) { if (false) continue; const sc = meanScore(r, qn); if (sc >= 0) hits.push([sc, r]); }
+    for (const r of all) { const sc = meanScore(r, qn); if (sc >= 0) hits.push([sc, r]); }
     hits.sort((a,b) => a[0]-b[0] || a[1][0].length - b[1][0].length || (a[1][0] < b[1][0] ? -1 : 1));
     const top = hits.length && hits[0][0] === 0 ? hits[0][1] : null;
     D.list = hits.map(h => h[1]).filter(r => r !== top); D.shown = 60; D.letter = null; dRenderLetters();
@@ -1288,7 +1255,7 @@ async function dDoSearch(){
   if (seq !== searchSeq) return;
   if (!arr) { dInfo.textContent = `${L} 단어를 불러오지 못했어요`; dShow(null); return; }
   const exact = arr.find(r => r[0].toLowerCase() === q);
-  D.list = arr.filter(r => r[0].toLowerCase().startsWith(q) && r[0].toLowerCase() !== q && !(false)); D.shown = 60; D.letter = L; dRenderLetters();
+  D.list = arr.filter(r => r[0].toLowerCase().startsWith(q) && r[0].toLowerCase() !== q); D.shown = 60; D.letter = L; dRenderLetters();
   dShow(exact || null);
   dInfo.textContent = exact ? (D.list.length ? `"${q}"(으)로 시작하는 다른 단어 ${D.list.length}개` : '') : `"${q}" 단어가 없어요. 비슷한 단어 ${D.list.length}개`;
   dRenderList();
@@ -1296,13 +1263,11 @@ async function dDoSearch(){
 function dOpen(){ dict.classList.remove('hidden'); document.body.style.overflow='hidden'; dRenderLetters(); if (!D.letter && !D.cur) dLetter('A'); }
 btnDict.onclick = dOpen;
 dClose.onclick = () => { stopAudio(); dict.classList.add('hidden'); document.body.style.overflow=''; };
-// 검색: 버튼·키보드 '검색/엔터'는 form 제출로, 글자를 쓰는 중에는 잠깐 멈추면 자동 검색
 dForm.addEventListener('submit', e => { e.preventDefault(); clearTimeout(dTimer); setTimeout(() => { dSearch.blur(); dDoSearch(); }, 30); });
 let dTimer;
 const dLive = () => { clearTimeout(dTimer); dTimer = setTimeout(() => { const v = dSearch.value.trim(); if (/[가-힣]/.test(v) || v.length >= 2) dDoSearch(); }, 400); };
 dSearch.addEventListener('input', dLive);
 dSearch.addEventListener('compositionend', dLive);
-// 안드로이드 앱(웹뷰)에서 검색칸을 처음 누르면 한글이 안 써지는 문제 → 처음 한 번만 다른 칸을 거쳤다 돌아와요 (로그인 별명 칸과 같은 방법)
 let dsReady = false;
 dSearch.addEventListener('click', () => {
   if (dsReady || !window.AndroidTTS) return;
@@ -1313,10 +1278,10 @@ dSearch.addEventListener('click', () => {
 dMore.onclick = () => { D.shown += 120; dRenderList(); };
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
-renderUser(); go(); pull(); qPull(); flush(); qFlush();
+go();
 
-// ---------- 공부 알림 (안드로이드 앱: AndroidAlarm 으로 매일 같은 시간에 알림) ----------
-const NT_TITLE = '💬 매일 영문장', NT_BODY = '오늘의 한 문장을 만나 볼 시간이에요! ✨';
+// ---------- 공부 알림 ----------
+const NT_TITLE = '💬 매일 영문장', NT_BODY = '매일 영문장 학습 시간이에요! ✨';
 let ntOn = store.get('notifyOn', false);
 function ntRender(){
   ntToggle.className = 'w-full flex items-center justify-between p-3 rounded-2xl border-2 mb-3 bounce ' + (ntOn ? 'border-rose-300 bg-rose-50' : 'border-slate-100 bg-slate-50');
@@ -1345,7 +1310,7 @@ ntSave.onclick = () => {
   notifyModal.classList.add('hidden'); ntRender();
   toast(ntOn ? `🔔 매일 ${ntTime.value}에 알려 줄게요` : '🔕 알림을 껐어요');
 };
-ntTime.value = store.get('notifyTime', '19:00'); ntRender(); if (ntOn) ntApply();   // 앱을 열 때마다 다시 등록 (안전)
+ntTime.value = store.get('notifyTime', '19:00'); ntRender(); if (ntOn) ntApply();
 </script>
 </body>
 </html>
